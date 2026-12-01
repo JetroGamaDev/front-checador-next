@@ -9,6 +9,7 @@ import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
+import { formatDateHours } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -59,6 +60,13 @@ function normalizeView(view: string){
 function notificationHref(el: INotifications) {
     const base = `/app/${normalizeView(el.incidenceRef)}?view_type=form&id=${el.idIncidence}`;
     return el.incidenceRef === "DOCUMENTO_EMPLEADO" ? `${base}&tab=documents` : base;
+}
+
+// Aviso de resultado (aprobada / rechazada): verde con palomita o rojo con tache, sin "firma requerida"
+function resultVariant(el: INotifications) {
+    return el.result === "REFUSED"
+        ? { icon: "bi-x-circle-fill", color: "danger" }
+        : { icon: "bi-check-circle-fill", color: "success" };
 }
 
 // export type NotificationIncidenceType =
@@ -191,8 +199,10 @@ function NotificationsBell() {
                     </ConditionalRender>
 
                     {data?.data?.map((el: INotifications, idx: number) => {
-                        const { icon, color } = typeVariant(el.incidenceRef);
+                        const isResult = el.kind === "RESULT";
+                        const { icon, color } = isResult ? resultVariant(el) : typeVariant(el.incidenceRef);
                         const isLast = idx === data.data.length - 1;
+                        const createdAt = el.createdAt ?? el.createdA;
 
                         return (
                             <Dropdown.Item
@@ -211,9 +221,27 @@ function NotificationsBell() {
                                     <i className={`bi ${icon}`} style={{ fontSize: "0.85rem" }} />
                                 </span>
 
-                                <div className="small fw-semibold text-wrap lh-sm">
-                                    {el.title}
-                                </div>
+                                <ConditionalRender cond={!isResult}>
+                                    <div className="small fw-semibold text-wrap lh-sm">
+                                        {el.title}
+                                    </div>
+                                </ConditionalRender>
+
+                                <ConditionalRender cond={isResult}>
+                                    <div className="text-wrap lh-sm" style={{ minWidth: 0 }}>
+                                        <div className="small fw-semibold">{el.title}</div>
+                                        <ConditionalRender cond={!!el.message}>
+                                            <div className="text-muted mt-1" style={{ fontSize: "0.75rem" }}>
+                                                {el.message}
+                                            </div>
+                                        </ConditionalRender>
+                                        <ConditionalRender cond={!!createdAt}>
+                                            <div className="text-muted mt-1" style={{ fontSize: "0.7rem" }}>
+                                                {formatDateHours(createdAt ?? undefined)}
+                                            </div>
+                                        </ConditionalRender>
+                                    </div>
+                                </ConditionalRender>
                             </Dropdown.Item>
                         );
                     })}

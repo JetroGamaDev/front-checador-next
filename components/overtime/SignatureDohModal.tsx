@@ -38,6 +38,8 @@ function SignatureDohModal({
     const [, setMessageLoading] = useState("");
     const [feedbackMsg, setFeedbackMsg] = useState("");
     const [feedback, setFeedback] = useState<FeedbackState>(null);
+    // 409: la firma ya estaba registrada; al cerrar el error se recarga el detalle
+    const [conflict, setConflict] = useState(false);
 
     const onSubmit: SubmitHandler<TInputs> = async (data) => {
         modalConfirm("¿Seguro que quieres guardar la firma?", async () => {
@@ -53,6 +55,7 @@ function SignatureDohModal({
                 });
 
                 if (!res.success) {
+                    setConflict(res.status === 409);
                     setFeedbackMsg(res.message || "No se pudo mandar la firma");
                     setFeedback("error");
                     return;
@@ -100,7 +103,14 @@ function SignatureDohModal({
             <ConditionalRender cond={feedback === "error"}>
                 <ErrorOverlay
                     message={feedbackMsg}
-                    onDone={() => setFeedback(null)}
+                    onDone={() => {
+                        setFeedback(null);
+                        if (conflict) {
+                            setConflict(false);
+                            onHide();
+                            router.refresh();
+                        }
+                    }}
                 />
             </ConditionalRender>
 

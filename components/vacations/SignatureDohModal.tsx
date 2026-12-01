@@ -43,6 +43,8 @@ function SignatureVacationDohModal({
   const [, setMessageLoading] = useState("");
   const [feedbackMsg, setFeedbackMsg] = useState("");
   const [feedback, setFeedback] = useState<FeedbackState>(null);
+  // 409: DOH ya la había resuelto (otra pestaña u otra persona); al cerrar el error se recarga el detalle
+  const [conflict, setConflict] = useState(false);
 
   const handleOnExited = () => {
     reset({ signature: "" });
@@ -67,6 +69,7 @@ function SignatureVacationDohModal({
         });
 
         if (!res.success) {
+          setConflict(res.status === 409);
           setFeedbackMsg(res.message || "No se pudo mandar la firma");
           setFeedback("error");
           return;
@@ -109,7 +112,14 @@ function SignatureVacationDohModal({
       <ConditionalRender cond={feedback === "error"}>
         <ErrorOverlay
           message={feedbackMsg}
-          onDone={() => setFeedback(null)}
+          onDone={() => {
+            setFeedback(null);
+            if (conflict) {
+              setConflict(false);
+              onHide();
+              router.refresh();
+            }
+          }}
         />
       </ConditionalRender>
 

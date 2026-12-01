@@ -346,11 +346,8 @@ export async function approvedPermissionDoh({
         return res.data;
       })
       .catch((err) => {
-        throw new Error(
-          err.response.data.message
-            ? err.response.data.message
-            : "Error en la respuesta"
-        );
+        // Conserva el código: 409 = DOH ya la había aprobado o rechazado
+        throw toApiActionError(err);
       });
 
     const datax = new FormData();
@@ -391,6 +388,7 @@ export async function approvedPermissionDoh({
     return {
       success: false,
       message: error.message,
+      status: error.status,
     };
   }
 }

@@ -8,6 +8,17 @@ import { IStatistics } from "@/lib/statistics/interface";
 import { useRouter, useSearchParams } from "next/navigation";
 import { formatCreatedAt } from "@/lib/helpers";
 import StatCardCarousel from "./Carousel";
+import useSWR from "swr";
+
+// Cada cuánto se vuelve a pedir el conteo mientras el dashboard está abierto
+const STATS_REFRESH_MS = 30_000;
+
+// Si la ruta responde con error se lanza: SWR conserva el último conteo bueno
+const statsFetcher = async (url: string): Promise<{ data: IStatistics }> => {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error("No se pudo actualizar el conteo");
+    return res.json();
+};
 
 
 function StatCard({
@@ -61,8 +72,27 @@ export default function DashboardViewEmployee({
     const currentPeriod = sp.get("idPeriod") ?? "";
     const currentYear = sp.get("year") ?? "";
 
-    const dataPeriod = statistics.period;
-    const dataYear = statistics.year;
+    // Mismos valores por defecto que usa el servidor (año en curso y periodo actual)
+    const yearForStats = currentYear || String(new Date().getFullYear());
+    const periodForStats = currentPeriod || String(periodoActual?.id ?? "");
+
+    // Conteo en tiempo real: arranca con lo que trajo el servidor y se vuelve a pedir cada 30 s
+    // y al regresar a la pestaña (las tarjetas abren los módulos en otra pestaña)
+    const { data: liveStats } = useSWR(
+        periodForStats ? `/api/statistics?year=${yearForStats}&idPeriod=${periodForStats}` : null,
+        statsFetcher,
+        {
+            fallbackData: { data: statistics },
+            refreshInterval: STATS_REFRESH_MS,
+            revalidateOnFocus: true,
+            revalidateOnReconnect: true,
+            keepPreviousData: true,
+        }
+    );
+
+    const currentStats = liveStats?.data ?? statistics;
+    const dataPeriod = currentStats.period;
+    const dataYear = currentStats.year;
     
 
 

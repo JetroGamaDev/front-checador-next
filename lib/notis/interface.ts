@@ -11,8 +11,16 @@ export interface INotifications {
     url: string;
     readAt: string | null;
     createdA: string | null;
+    createdAt?: string | null;
     updatedAt: string | null;
 
     read?: boolean;
+
+    // Ausente o "SIGNATURE" = firma pendiente; "RESULT" = aviso de solicitud aprobada o rechazada
+    kind?: "SIGNATURE" | "RESULT" | null;
+    // Solo en RESULT
+    result?: "APPROVED" | "REFUSED" | null;
+    // Solo en RESULT: se avisó porque se la registraron ya aprobada
+    atCreation?: boolean | null;
 }
 
