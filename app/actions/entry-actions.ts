@@ -65,12 +65,15 @@ export async function checkIn({
   lat,
   lng,
   checkerId,
+  offline,
 }: {
   idCheck: string;
   passwordCheck: string;
   lat: number;
   lng: number;
   checkerId?: number | null;
+  // Checada hecha sin conexión que se envía después: fecha (YYYY-MM-DD) y hora (HH:mm:ss) de México
+  offline?: { date: string; hour: string } | null;
 }): Promise<ActionResponse<string> & { status?: number }> {
   try {
     const { apiToken, apiUrl } = await storeToken();
@@ -83,6 +86,14 @@ export async function checkIn({
           passwordCheck: Number(passwordCheck),
           lat,
           lng,
+          // Mismo formato que la app móvil: el back la califica con esa hora (regla de 1 h / 24 h)
+          ...(offline
+            ? {
+                isConnected: false,
+                disconnectedDateEvent: offline.date,
+                disconnectedHourEvent: offline.hour,
+              }
+            : {}),
         },
         {
           headers: {
@@ -100,10 +111,13 @@ export async function checkIn({
           throw new Error("El registro tardó demasiado, intenta de nuevo");
         }
 
+        // Al reenviar la cola sin conexión no se redirige: se regresa el 401 para reintentar
+        // después de iniciar sesión, sin sacar al checador de la pantalla
         if (
-          err?.response?.status === 401 ||
-          (err?.response?.status === 403 &&
-            err?.response?.data?.message === "jwt expired")
+          !offline &&
+          (err?.response?.status === 401 ||
+            (err?.response?.status === 403 &&
+              err?.response?.data?.message === "jwt expired"))
         ) {
           redirect("/auth");
         }

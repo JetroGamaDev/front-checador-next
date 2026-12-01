@@ -16,6 +16,9 @@ import Image from "next/image";
 import ConditionalRender from "@/components/ConditionalRender";
 import Loading from "@/components/LoadingSpinner";
 import { clearMenuCache } from "@/lib/menuCache";
+import { enqueueOfflineCheck, isNetworkFailure } from "@/lib/checador/offlineQueue";
+import { useOfflineChecks } from "@/hooks/useOfflineChecks";
+import OfflineChecksBanner from "@/components/checador/OfflineChecksBanner";
 
 // Consulta con timeout (15 s): si falla o tarda, SWR marca error y la pantalla deja de esperar
 const fetcher = async (url: string) => {
@@ -50,10 +53,16 @@ export default function ChecadorFormView({
   const [manualEnabled, setManualEnabled] = useState(false);
   // Tipo de validación del checador (de /me): null mientras se consulta, para no abrir la cámara en un checador "solo NIP"
   const [checkMethods, setCheckMethods] = useState<CheckMethods | null>(null);
+  // Checadas sin conexión: se guardan en memoria y se envían al regresar internet
+  const { pending: offlinePending, isOnline, notice: offlineNotice, clearNotice } = useOfflineChecks({ onSynced: mutate });
+
   const allowFace = checkMethods === "ambos" || checkMethods === "rostro";
   const allowPin = checkMethods === "ambos" || checkMethods === "pin";
-  const showFace = allowFace && (!manualEnabled || !allowPin);
-  const showManual = allowPin && (manualEnabled || !allowFace);
+  // El rostro se valida en el servidor: sin conexión solo queda el código y contraseña
+  const faceAvailable = allowFace && isOnline;
+  const showFace = faceAvailable && (!manualEnabled || !allowPin);
+  const showManual = allowPin && (manualEnabled || !faceAvailable);
+  const faceOnlyOffline = allowFace && !allowPin && !isOnline;
   const [, setSwitchingToFace] = useState(false);
 
 
@@ -110,12 +119,27 @@ export default function ChecadorFormView({
 
     const newObj = { ...data, lat: location?.lat || 0, lng: location?.lon || 0 };
 
+    // Sin conexión: se guarda en la cola (el NIP solo en memoria) y se envía al regresar internet
+    const queueOffline = (): ActionResponse<string> => {
+      const queued = enqueueOfflineCheck(newObj);
+      if (!queued.ok) return { success: false, message: queued.message };
+      return {
+        success: true,
+        message: "",
+        data: `Sin conexión: tu checada de las ${queued.hour} se guardó y se enviará al regresar internet.`,
+      };
+    };
+
+    if (!navigator.onLine) return queueOffline();
+
     let res: ActionResponse<string>;
     try {
       res = await checkIn(newObj);
     } catch (error) {
-      // Falla de red con el servidor: se muestra el error y el formulario queda listo para reintentar
-      console.error(error);
+      // No se pudo llegar al servidor (Wi-Fi sin internet): también se guarda en la cola
+      if (isNetworkFailure(error)) return queueOffline();
+      // Solo el tipo de error, nunca los datos de la checada
+      console.error(error instanceof Error ? error.name : "Error al registrar");
       return { success: false, message: "No se pudo registrar, revisa la conexión e intenta de nuevo" };
     }
     mutate();
@@ -306,6 +330,14 @@ export default function ChecadorFormView({
 
                 {/* BODY */}
                 <Card.Body className="p-0 flex-grow-1 mx-2 mb-2 checador-body">
+                  {/* Sin conexión y cola pendiente: solo número de empleado y hora, nunca el NIP */}
+                  <OfflineChecksBanner
+                    pending={offlinePending}
+                    isOnline={isOnline}
+                    notice={offlineNotice}
+                    onCloseNotice={clearNotice}
+                  />
+
                   <Row className="g-2 checador-row">
 
                     {/* ── TABLA ─────────────────────────────────────────────
@@ -383,12 +415,23 @@ export default function ChecadorFormView({
                           />
                         )}
 
+                        <ConditionalRender cond={faceOnlyOffline}>
+                          <Alert
+                            variant="none"
+                            className="rounded-pill py-2 fw-semibold bg-danger-subtle text-danger-emphasis border border-danger-subtle text-center fs-6 mb-0"
+                          >
+                            Sin conexión: este checador solo valida por rostro. Espera a que regrese internet.
+                          </Alert>
+                        </ConditionalRender>
+
                         <ConditionalRender cond={showManual}>
                           <Alert
                             variant="none"
                             className="rounded-pill py-2 fw-semibold bg-warning-subtle text-warning-emphasis border border-warning-subtle text-center fs-6"
                           >
-                            {message || "Captura tu código y contraseña para registrar tu checada."}
+                            {!isOnline
+                              ? "Sin conexión: captura tu código y contraseña. Tu checada se guardará y se enviará al regresar internet."
+                              : message || "Captura tu código y contraseña para registrar tu checada."}
                           </Alert>
                           <div className="d-flex justify-content-center">
                             <ChecadorEntryForm

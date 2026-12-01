@@ -20,6 +20,8 @@ import PasswordSystemModal from "./PasswordSystemModal";
 import EmployeeCheckerView from "./EmployeeCheckerView";
 import { getMyCheckers } from "@/app/actions/checadores-actions";
 import { IMyChecker } from "@/lib/checadores/interface";
+import { useOfflineChecks } from "@/hooks/useOfflineChecks";
+import OfflineChecksBanner from "@/components/checador/OfflineChecksBanner";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -139,6 +141,16 @@ export default function EmployeeProfileView({
     loadCheckers();
   };
 
+  // Checadas sin conexión del modo checador. Vive aquí (no en la vista del checador) para que la cola
+  // se siga enviando aunque el empleado salga del modo checador
+  const offline = useOfflineChecks({
+    enabled: myCheckers.length > 0,
+    onCheckerRevoked: (checkerId, message) => {
+      if (checkerId === activeCheckerId) handleCheckerRevoked(message);
+      else loadCheckers();
+    },
+  });
+
   useEffect(() => {
     let active = true;
     const run = async () => {
@@ -232,11 +244,22 @@ export default function EmployeeProfileView({
           idCheck={me.idCheck ?? null}
           onExit={deactivateChecker}
           onRevoked={handleCheckerRevoked}
+          offline={offline}
         />
       </ConditionalRender>
 
       <ConditionalRender cond={!activeChecker}>
       <Container className="py-3 overflow-x: auto" style={{ maxWidth: "1600px" }}>
+
+        {/* Salió del modo checador con checadas sin enviar: se siguen enviando desde aquí */}
+        <ConditionalRender cond={offline.pending.length > 0 || !!offline.notice}>
+          <OfflineChecksBanner
+            pending={offline.pending}
+            isOnline={offline.isOnline}
+            notice={offline.notice}
+            onCloseNotice={offline.clearNotice}
+          />
+        </ConditionalRender>
 
         <div className="d-flex flex-nowrap gap-2 mb-4">
           <Button
