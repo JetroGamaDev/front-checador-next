@@ -13,7 +13,7 @@ import ModalBlur from "../ModalBlur";
 import EventsTabs from "./EventsTabs";
 import ReviewPendingCheckModal from "./ReviewPendingCheckModal";
 import { reviewPendingCheck } from "@/app/actions/pendingChecks-actions";
-import { IPendingCheck, PendingCheckStatus, PendingCheckStatusFilter } from "@/lib/pendingChecks/interface";
+import { IPendingCheck, PendingCheckReason, PendingCheckStatus, PendingCheckStatusFilter } from "@/lib/pendingChecks/interface";
 import moment from "moment-timezone";
 
 type FeedbackState = "loading" | "success" | "error" | null;
@@ -73,6 +73,12 @@ function statusBadge(status: PendingCheckStatus) {
             );
     }
 }
+
+const PENDING_REASON_LABEL: Record<PendingCheckReason, string> = {
+    MAS_DE_24_HORAS: "Más de 24 h de retraso",
+    DIA_CON_FALTA: "El día ya tiene falta o ausencia",
+    PRENOMINA_CERRADA: "Prenómina cerrada",
+};
 
 export default function PendingChecksTableClient({
     pendingChecks,
@@ -237,7 +243,7 @@ export default function PendingChecksTableClient({
                     <div>
                         <h1 className="mb-0">Checadas por validar</h1>
                         <span className="text-muted">
-                            Checadas sin conexión que llegaron más de 1 hora tarde · {total} registro{total !== 1 ? "s" : ""}
+                            Checadas sin conexión que no se pudieron validar solas · {total} registro{total !== 1 ? "s" : ""}
                         </span>
                     </div>
                 </div>
@@ -345,6 +351,11 @@ export default function PendingChecksTableClient({
                                                             Number.isFinite(Number(row.coordinates.lat)) &&
                                                             Number.isFinite(Number(row.coordinates.lng)) &&
                                                             !(Number(row.coordinates.lat) === 0 && Number(row.coordinates.lng) === 0);
+                                                        const isAuto = row.autoValidated === true;
+                                                        // Un motivo desconocido no se muestra
+                                                        const reasonLabel = row.status === "PENDIENTE" && row.pendingReason
+                                                            ? PENDING_REASON_LABEL[row.pendingReason] ?? ""
+                                                            : "";
 
                                                         return (
                                                             <tr key={row.id}>
@@ -392,7 +403,23 @@ export default function PendingChecksTableClient({
                                                                         </a>
                                                                     </ConditionalRender>
                                                                 </td>
-                                                                <td className="text-center">{statusBadge(row.status)}</td>
+                                                                <td className="text-center">
+                                                                    <div className="d-flex flex-column align-items-center gap-1">
+                                                                        {statusBadge(row.status)}
+                                                                        <ConditionalRender cond={isAuto}>
+                                                                            <span className="badge rounded-pill px-2 py-2 fw-semibold bg-info-subtle text-info-emphasis border border-info-subtle">
+                                                                                <i className="bi bi-lightning-charge me-1" />
+                                                                                Automática
+                                                                            </span>
+                                                                        </ConditionalRender>
+                                                                        <ConditionalRender cond={!!reasonLabel}>
+                                                                            <span className="badge rounded-pill px-2 py-2 fw-semibold bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle text-wrap" style={{ maxWidth: 160 }}>
+                                                                                <i className="bi bi-info-circle me-1" />
+                                                                                {reasonLabel}
+                                                                            </span>
+                                                                        </ConditionalRender>
+                                                                    </div>
+                                                                </td>
                                                                 <td style={{ minWidth: 180 }}>
                                                                     {row.review ? (
                                                                         <div className="small">
@@ -415,7 +442,8 @@ export default function PendingChecksTableClient({
                                                                 </td>
                                                                 <td className="align-middle">
                                                                     <div className="d-flex justify-content-center align-items-center gap-2">
-                                                                        <ConditionalRender cond={canReview && row.status === "PENDIENTE"}>
+                                                                        {/* Las que se validaron solas no se revisan (el back responde 409) */}
+                                                                        <ConditionalRender cond={canReview && row.status === "PENDIENTE" && !isAuto}>
                                                                             <button
                                                                                 className="btn btn-sm btn-outline-success text-nowrap"
                                                                                 onClick={() => setReview({ pendingCheck: row, action: "VALIDADA" })}

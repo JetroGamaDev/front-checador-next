@@ -52,12 +52,13 @@ type ListOptions = {
   tableText: string;
   rowActions?: [string, string][];
   extra?: TourStep[];
+  version?: number; // súbela para que el tutorial vuelva a salir después de un cambio en la pantalla
 };
 
 function listTour(o: ListOptions): Tour {
   return {
     id: o.id,
-    version: 1,
+    version: o.version ?? 1,
     match: onList(o.path, o.title),
     steps: [
       { target: heading(o.title), title: o.title, text: o.intro, side: "bottom" },
@@ -377,11 +378,12 @@ const TOURS: Tour[] = [
   }),
   listTour({
     id: "eventos",
+    version: 2, // v2: las checadas sin conexión de 1 a 24 h se validan solas
     path: "/app/eventos",
     title: "Eventos del checador",
     intro: "Todas las checadas de los empleados: evento, hora, diferencia contra su horario y estatus.",
     actions: [
-      ["Checadas por validar", "Checadas hechas sin conexión que llegaron más de una hora tarde. Revísalas y valídalas o recházalas."],
+      ["Checadas por validar", "Checadas hechas sin conexión. Las que llegan de 1 a 24 horas tarde se validan solas y salen con la etiqueta <b>Automática</b>. Las demás quedan pendientes con su motivo (más de 24 h de retraso, el día ya tiene falta o la prenómina está cerrada): revísalas y valídalas o recházalas."],
       ["Modificar Registro", "Corrige la checada seleccionada. Solo se pueden modificar las del día actual, una a la vez."],
       ["Eliminar Registro", "Elimina la checada seleccionada."],
     ],

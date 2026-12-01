@@ -2,6 +2,9 @@ export type PendingCheckStatus = 'PENDIENTE' | 'VALIDADA' | 'RECHAZADA';
 
 export type PendingCheckStatusFilter = PendingCheckStatus | 'TODOS';
 
+// Por qué no se validó sola (solo en las que quedaron para DOH desde el cambio del back)
+export type PendingCheckReason = 'MAS_DE_24_HORAS' | 'DIA_CON_FALTA' | 'PRENOMINA_CERRADA';
+
 export interface IPendingCheckReview {
     idUser: number | null;
     idEmployee: number | null;
@@ -26,4 +29,11 @@ export interface IPendingCheck {
     employee?: { id: number; idCheck: number; name: string; lastName: string; picture?: string; idDepartment: number };
     department?: { id: number; nameDepartment: string };
     checador?: { id: number; name: string; email: string };
+
+    // Opcionales: no llegan en registros viejos ni con un back sin desplegar
+    pendingReason?: PendingCheckReason | null;
+    // true = se validó sola (llega como VALIDADA y el back no deja revisarla)
+    autoValidated?: boolean | null;
+    // Registro del checador donde quedó, si se validó sola
+    idChecador?: number | null;
 }
