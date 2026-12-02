@@ -42,6 +42,7 @@ type TInputs = {
   dateEnd: string;
   hourInit: string;
   hourEnd: string;
+  returnDate: string;
   idEmployee: number | null;
   idLeader: number | null;
   idPersonDoh: number | null;
@@ -51,6 +52,26 @@ type TInputs = {
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
+// Mismas reglas que valida el back. Las fechas van en YYYY-MM-DD, así que se comparan como texto.
+function getReturnDateError({
+  modeSelect,
+  dateInit,
+  dateEnd,
+  returnDate,
+}: Pick<TInputs, "modeSelect" | "dateInit" | "dateEnd" | "returnDate">): string {
+  if (!returnDate) return "La fecha de regreso a labores es requerida";
+
+  if (modeSelect === "forDays" && dateEnd && returnDate <= dateEnd) {
+    return "La fecha de regreso a labores debe ser posterior al último día del permiso";
+  }
+
+  if (modeSelect === "forHours" && dateInit && returnDate < dateInit) {
+    return "La fecha de regreso a labores no puede ser anterior al día del permiso";
+  }
+
+  return "";
+}
+
 const DEFAULT_VALUES: TInputs = {
   dateEnd: "",
   dateInit: "",
@@ -58,6 +79,7 @@ const DEFAULT_VALUES: TInputs = {
   forHours: false,
   hourEnd: "",
   hourInit: "",
+  returnDate: "",
   incidence: "PERMISOS",
   motive: "",
   notes: "",
@@ -134,6 +156,37 @@ export default function CreatePermissionComponent({
 
   const handleDateChangeEnd = (date: Date | null) => {
     setValue("dateEnd", date ? moment(date).format("YYYY-MM-DD") : "", { shouldDirty: true });
+  };
+
+  //Calendario regreso a labores (lo elige el usuario, no se llena solo)
+  const [showCalendarReturn, setShowCalendarReturn] = useState(false);
+  // El error se muestra hasta que el usuario elige la fecha o intenta guardar
+  const [showReturnDateError, setShowReturnDateError] = useState(false);
+  const dateButtonRefReturn = useRef(null);
+
+  const selectedReturnDate = watch("returnDate");
+  const parsedReturnDate = selectedReturnDate
+    ? moment(selectedReturnDate, "YYYY-MM-DD").toDate()
+    : null;
+
+  // Por días: a partir del día siguiente al último día del permiso. Por horas: desde el día del permiso.
+  const minReturnDate =
+    modeSelect === "forDays"
+      ? (selectedDateEnd ? moment(selectedDateEnd, "YYYY-MM-DD").add(1, "day").toDate() : undefined)
+      : (parsedDate ?? undefined);
+
+  const returnDateError = showReturnDateError
+    ? getReturnDateError({
+      modeSelect,
+      dateInit: selectedDate,
+      dateEnd: selectedDateEnd,
+      returnDate: selectedReturnDate,
+    })
+    : "";
+
+  const handleDateChangeReturn = (date: Date | null) => {
+    setValue("returnDate", date ? moment(date).format("YYYY-MM-DD") : "", { shouldDirty: true });
+    setShowReturnDateError(true);
   };
 
   useEffect(() => {
@@ -406,6 +459,12 @@ export default function CreatePermissionComponent({
   };
 
   const onSubmit: SubmitHandler<TInputs> = async (data) => {
+    // El error de la fecha de regreso se muestra junto al campo, sin alerta
+    if (getReturnDateError(data)) {
+      setShowReturnDateError(true);
+      return;
+    }
+
     if (!data.signature || data.signature && data.signature === "") {
       modalError("La firma es obligatoria");
       return;
@@ -432,6 +491,7 @@ export default function CreatePermissionComponent({
           forHours: data.modeSelect === "forHours",
           hourInit: data.modeSelect === "forDays" ? "" : data.hourInit,
           hourEnd: data.modeSelect === "forDays" ? "" : data.hourEnd,
+          returnDate: data.returnDate,
         };
 
         const res = await createPermission({ data: newData });
@@ -500,7 +560,10 @@ export default function CreatePermissionComponent({
                       type="button"
                       variant="secondary"
                       disabled={isSubmitting || loading || !isDirty}
-                      onClick={() => reset(DEFAULT_VALUES)}
+                      onClick={() => {
+                        reset(DEFAULT_VALUES);
+                        setShowReturnDateError(false);
+                      }}
                     >
                       Limpiar
                     </Button>
@@ -806,6 +869,63 @@ export default function CreatePermissionComponent({
                               </Col>
                             </Row>
                           </ConditionalRender>
+
+                          <Row className="g-3 mt-0">
+                            <Col md={6}>
+                              <Form.Group>
+                                <Form.Label className="fw-semibold">Fecha de regreso a labores:</Form.Label>
+                              </Form.Group>
+
+                              <Button
+                                ref={dateButtonRefReturn}
+                                style={{ height: "35px" }}
+                                variant="outline-secondary"
+                                className={`w-100 d-flex align-items-center justify-content-between text-uppercase ${returnDateError ? "border-danger text-danger" : ""}`}
+                                onClick={() => setShowCalendarReturn((s) => !s)}
+                              >
+                                <span>{selectedReturnDate ? formatCreatedAt(selectedReturnDate) : "Selecciona una fecha"}</span>
+                                <i className="bi bi-calendar3" />
+                              </Button>
+
+                              <ConditionalRender cond={!!returnDateError}>
+                                <small className="text-danger d-block mt-1">{returnDateError}</small>
+                              </ConditionalRender>
+
+                              <Overlay
+                                target={dateButtonRefReturn.current}
+                                show={showCalendarReturn}
+                                placement="bottom-start"
+                                rootClose
+                                container={() => document.body}
+                                onHide={() => setShowCalendarReturn(false)}
+                              >
+                                {({ ref, style }) => (
+                                  <div
+                                    ref={ref}
+                                    style={style}
+                                    className="date-multi-popover shadow-lg rounded-4 overflow-hidden bg-light text-capitalize"
+                                  >
+                                    <DatePicker
+                                      inline
+                                      selected={parsedReturnDate}
+                                      onChange={handleDateChangeReturn}
+                                      readOnly={!parsedDate}
+                                      minDate={minReturnDate}
+                                      shouldCloseOnSelect={false}
+                                      disabledKeyboardNavigation
+                                      monthsShown={1}
+                                      locale="es"
+                                    />
+                                    <Col xs={12}>
+                                      <Button variant="primary" className="w-100" onClick={() => setShowCalendarReturn(false)}>
+                                        Aplicar
+                                      </Button>
+                                    </Col>
+                                  </div>
+                                )}
+                              </Overlay>
+                            </Col>
+                          </Row>
 
 
 

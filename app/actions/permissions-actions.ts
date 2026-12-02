@@ -149,6 +149,7 @@ export async function createPermission({
     dateEnd: string;
     hourInit: string;
     hourEnd: string;
+    returnDate: string;
     signature: string;
   };
 }): Promise<ActionResponse<string>> {
@@ -171,6 +172,7 @@ export async function createPermission({
           dateEnd: data.dateEnd,
           hourInit: data.hourInit,
           hourEnd: data.hourEnd,
+          returnDate: data.returnDate,
         },
         {
           headers: {

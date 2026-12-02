@@ -133,24 +133,24 @@ const TOURS: Tour[] = [
   // ----- Permisos -----
   {
     id: "permisos-crear",
-    version: 1,
+    version: 2,
     match: onForm("/app/permissions", "Crear permiso"),
     steps: [
       { target: heading("Crear permiso"), title: "Solicitar un permiso", text: "Llena las secciones de arriba hacia abajo y al final da clic en <b>Guardar</b>.", side: "bottom" },
       { target: label("Datos del empleado", ".card"), title: "Datos del empleado", text: "Tus datos y tu líder se llenan solos. Elige al <b>D.O.H.</b> si hay más de uno.", side: "bottom" },
       { target: label("Motivo del permiso", ".card"), title: "Motivo", text: "Elige el <b>tipo</b> de permiso y describe el motivo.", side: "top" },
-      { target: label("Fecha y horario", ".card"), title: "Fecha y horario", text: "Elige <b>Horas</b> si es por unas horas o <b>Días</b> si es por días completos, y captura las fechas.", side: "top" },
+      { target: label("Fecha y horario", ".card"), title: "Fecha y horario", text: "Elige <b>Horas</b> si es por unas horas o <b>Días</b> si es por días completos, captura las fechas y la <b>fecha de regreso a labores</b>.", side: "top" },
       { target: label("Firma", ".card"), title: "Firma", text: "Firma con el mouse o con el dedo. Usa <b>Borrar Firma</b> para repetirla.", side: "top" },
       { target: button("Guardar"), title: "Guardar", text: "Guarda la solicitud. Tu líder recibirá una notificación para aprobarla.", side: "bottom" },
     ],
   },
   {
     id: "permisos-detalle",
-    version: 1,
+    version: 2,
     match: onDetail("/app/permissions"),
     steps: [
       { target: label("Resumen", ".card"), title: "Resumen", text: "Quién creó la solicitud, su líder, el D.O.H. y el motivo.", side: "right" },
-      { target: label("Detalles del registro", ".card"), title: "Detalles", text: "Fechas, horas y notas del permiso.", side: "left" },
+      { target: label("Detalles del registro", ".card"), title: "Detalles", text: "Fechas, horas, fecha de regreso a labores y notas del permiso.", side: "left" },
       { target: label("Firmas", ".card"), title: "Firmas", text: "Estado de cada firma: empleado, líder y D.O.H. Si te toca firmar o aprobar, hazlo desde aquí.", side: "top" },
       { target: button("Descargar"), title: "Descargar", text: "Descarga el formato del permiso.", side: "bottom" },
       { target: button("Regresar"), title: "Regresar", text: "Vuelve a la lista de permisos.", side: "bottom" },

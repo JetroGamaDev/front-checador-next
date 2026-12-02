@@ -524,6 +524,19 @@ export default function ShowInfoPermissionRequest({
                             </div>
                           </div>
                         </Col>
+
+                        <Col xs={12} md={6} xl={3}>
+                          <div className="border rounded-3 p-3 text-center h-100">
+                            <i className="bi bi-calendar-check text-primary fs-5 mb-2 d-block" />
+                            <div className="text-muted small">Fecha de regreso a labores</div>
+                            <div className="fw-semibold">
+                              {/* Sin fecha, formatCreatedAt daría el día de hoy; los permisos viejos no la traen */}
+                              {permission.informationDate?.returnDate
+                                ? formatCreatedAt(permission.informationDate.returnDate)
+                                : "—"}
+                            </div>
+                          </div>
+                        </Col>
                       </Row>
                     </div>
                   </Card.Body>

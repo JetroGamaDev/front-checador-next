@@ -54,4 +54,6 @@ export type TInformationDate = {
   dateEnd: string;
   hourInit: string;
   hourEnd: string;
+  // Fecha de regreso a labores (día de calendario). Los permisos viejos no la traen.
+  returnDate?: string | null;
 };
