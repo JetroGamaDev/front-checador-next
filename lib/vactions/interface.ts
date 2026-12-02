@@ -19,6 +19,8 @@ export interface Vacations extends ILeaderSlotFields {
     signatures: ISignatures[];
     dateInit: string;
     dateEnd: string;
+    // Fecha de regreso a labores (día de calendario). Las viejas y las automáticas (festivos) no la traen.
+    returnDate?: string | null;
     isAutomatic: boolean;
     holidayName: string;
     notes: string;

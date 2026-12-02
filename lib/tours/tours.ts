@@ -172,12 +172,12 @@ const TOURS: Tour[] = [
   // ----- Vacaciones -----
   {
     id: "vacaciones-crear",
-    version: 1,
+    version: 2,
     match: onForm("/app/vacationList", "Crear vacaciones"),
     steps: [
       { target: heading("Crear vacaciones"), title: "Solicitar vacaciones", text: "Llena las secciones y al final da clic en <b>Guardar</b>.", side: "bottom" },
       { target: label("Datos del empleado", ".card"), title: "Datos del empleado", text: "Revisa tu líder, el D.O.H. y elige el <b>periodo vacacional</b> al que corresponden los días.", side: "bottom" },
-      { target: label("Fechas de vacaciones", ".card"), title: "Fechas", text: "Captura el primer y el último día de tus vacaciones.", side: "top" },
+      { target: label("Fechas de vacaciones", ".card"), title: "Fechas", text: "Captura el primer y el último día de tus vacaciones, y el día que regresas a labores.", side: "top" },
       { target: label("Resumen del periodo", ".card"), title: "Resumen del periodo", text: "Revisa cuántos días te corresponden, cuántos ya usaste y cuántos te quedan.", side: "top" },
       { target: label("Firma", ".card"), title: "Firma", text: "Firma la solicitud con el mouse o con el dedo.", side: "top" },
       { target: button("Guardar"), title: "Guardar", text: "Guarda la solicitud para que la revise tu líder.", side: "bottom" },

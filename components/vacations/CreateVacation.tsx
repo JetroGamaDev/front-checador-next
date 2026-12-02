@@ -19,7 +19,6 @@ import { Button, Card, Col, Container, Form, Overlay, Row } from "react-bootstra
 import useSWR from "swr";
 import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
-import { formatDate } from "date-fns";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
 import DatePicker, { registerLocale } from "react-datepicker";
@@ -47,6 +46,7 @@ type TInputs = Pick<
 > & {
   incidence: string;
   signature: string;
+  returnDate: string;
 };
 
 const DEFAULT_VALUES: TInputs = {
@@ -59,10 +59,22 @@ const DEFAULT_VALUES: TInputs = {
   dateInit: "",
   incidence: "",
   signature: "",
-  notes: ""
+  notes: "",
+  returnDate: "",
 };
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
+
+// Mismas reglas que valida el back. Las fechas van en YYYY-MM-DD, así que se comparan como texto.
+function getReturnDateError({ dateEnd, returnDate }: Pick<TInputs, "dateEnd" | "returnDate">): string {
+  if (!returnDate) return "La fecha de regreso a labores es requerida";
+
+  if (dateEnd && returnDate <= dateEnd) {
+    return "La fecha de regreso a labores debe ser posterior al último día de vacaciones";
+  }
+
+  return "";
+}
 
 function CreateVacationComponent({
   employees,
@@ -103,8 +115,10 @@ function CreateVacationComponent({
   const [periods, setPeriods] = useState<PeriodVacation[]>([]);
   const [isLoadingPeriods, setIsLoadingPeriods] = useState(true);
 
+  // Los errores de Fecha Inicio y Fecha Final se muestran hasta que el usuario intenta guardar
+  const [showDateErrors, setShowDateErrors] = useState(false);
+
   //Calendario inicio
-  const [dateError] = useState("");
   const dateButtonRef = useRef(null);
 
   const selectedDate = watch("dateInit");
@@ -117,7 +131,6 @@ function CreateVacationComponent({
   };
 
   //Calendario fin
-  const [dateErrorEnd] = useState("");
   const dateButtonRefEnd = useRef(null);
 
   const selectedDateEnd = watch("dateEnd");
@@ -127,6 +140,37 @@ function CreateVacationComponent({
 
   const handleDateChangeEnd = (date: Date | null) => {
     setValue("dateEnd", date ? moment(date).format("YYYY-MM-DD") : "", { shouldDirty: true });
+    setReturnDateBackError("");
+  };
+
+  //Calendario regreso a labores (lo elige el usuario, no se llena solo)
+  const [showCalendarReturn, setShowCalendarReturn] = useState(false);
+  // El error del front se muestra hasta que el usuario elige la fecha o intenta guardar
+  const [showReturnDateError, setShowReturnDateError] = useState(false);
+  // Error 400 del back sobre esta fecha: va junto al campo, no en el overlay
+  const [returnDateBackError, setReturnDateBackError] = useState("");
+  const dateButtonRefReturn = useRef(null);
+
+  const selectedReturnDate = watch("returnDate");
+  const parsedReturnDate = selectedReturnDate
+    ? moment(selectedReturnDate, "YYYY-MM-DD").toDate()
+    : null;
+
+  // A partir del día siguiente al último día de vacaciones; se recalcula si cambian las fechas
+  const minReturnDate = selectedDateEnd
+    ? moment(selectedDateEnd, "YYYY-MM-DD").add(1, "day").toDate()
+    : undefined;
+
+  // Si cambian las fechas y la de regreso queda fuera de rango, el error aparece al momento
+  const returnDateError = (showReturnDateError || !!selectedReturnDate)
+    ? getReturnDateError({ dateEnd: selectedDateEnd, returnDate: selectedReturnDate })
+    : "";
+  const returnDateMessage = returnDateError || returnDateBackError;
+
+  const handleDateChangeReturn = (date: Date | null) => {
+    setValue("returnDate", date ? moment(date).format("YYYY-MM-DD") : "", { shouldDirty: true });
+    setShowReturnDateError(true);
+    setReturnDateBackError("");
   };
 
 
@@ -333,10 +377,40 @@ function CreateVacationComponent({
     return periods.find((p) => Number(p.id) === pid) ?? null;
   }, [idPeriodSelected, periods]);
 
+  // Solo se pueden elegir fechas dentro del periodo vigente; no se adelantan días de periodos siguientes.
+  // Los límites son días de calendario (YYYY-MM-DD), igual que dateInit y dateEnd.
+  const periodMin = selectedPeriod?.dateInitPeriod
+    ? moment.utc(selectedPeriod.dateInitPeriod).format("YYYY-MM-DD")
+    : "";
+  const periodMax = selectedPeriod?.dateEndPeriod
+    ? moment.utc(selectedPeriod.dateEndPeriod).format("YYYY-MM-DD")
+    : "";
+  const periodMinDate = periodMin ? moment(periodMin, "YYYY-MM-DD").toDate() : undefined;
+  const periodMaxDate = periodMax ? moment(periodMax, "YYYY-MM-DD").toDate() : undefined;
+
+  const getPeriodRangeError = (value: string, field: string) => {
+    if (!value || !periodMin || !periodMax) return "";
+    if (value < periodMin || value > periodMax) {
+      return `La ${field} debe estar dentro del periodo vacacional vigente (${formatCreatedAt(periodMin)} - ${formatCreatedAt(periodMax)})`;
+    }
+    return "";
+  };
+
+  // El fuera de rango se avisa al momento (por ejemplo, si cambia el periodo); el requerido, al intentar guardar
+  const dateError = showDateErrors && !selectedDate
+    ? "La fecha de inicio es requerida"
+    : getPeriodRangeError(selectedDate, "fecha de inicio");
+  const dateErrorEnd = showDateErrors && !selectedDateEnd
+    ? "La fecha final es requerida"
+    : getPeriodRangeError(selectedDateEnd, "fecha final");
+
   const handleReverse = () => {
     if (originalValuesRef.current) {
       reset(originalValuesRef.current);
     }
+    setShowDateErrors(false);
+    setShowReturnDateError(false);
+    setReturnDateBackError("");
   };
 
   const handleBack = () => {
@@ -357,6 +431,7 @@ function CreateVacationComponent({
       incidence: "VACACIONES",
       periodDescription: "",
       signature: "",
+      returnDate: "",
     };
 
     reset(values);
@@ -445,6 +520,18 @@ function CreateVacationComponent({
 
 
   const onSubmit: SubmitHandler<TInputs> = async (data) => {
+    // Los errores de fechas se muestran junto a cada campo, sin alerta
+    const missingDates = !data.dateInit || !data.dateEnd;
+    const outOfPeriod = !!getPeriodRangeError(data.dateInit, "fecha de inicio")
+      || !!getPeriodRangeError(data.dateEnd, "fecha final");
+    const returnDateInvalid = !!getReturnDateError(data);
+
+    if (missingDates || outOfPeriod || returnDateInvalid) {
+      setShowDateErrors(true);
+      setShowReturnDateError(true);
+      return;
+    }
+
     if (!data.signature || data.signature && data.signature === "") {
       modalError("La firma es obligatoria");
       return;
@@ -463,6 +550,13 @@ function CreateVacationComponent({
         const res = await createVacation({ data });
 
         if (!res.success) {
+          // Los errores del back sobre la fecha de regreso van junto al campo, sin overlay
+          if (/fecha de regreso a labores/i.test(res.message || "")) {
+            setReturnDateBackError(res.message);
+            setFeedback(null);
+            return;
+          }
+
           setFeedbackMsg(res.message || "No se pudo actualizar");
           setFeedback("error");
           return;
@@ -623,7 +717,8 @@ function CreateVacationComponent({
                                   <FieldSelect
                                     label="Periodo vacacional:"
                                     options={periods.map((p) => ({
-                                      label: `${formatDate(p.dateInitPeriod, "dd/MM/yyyy")} - ${formatDate(p.dateEndPeriod, "dd/MM/yyyy")}`,
+                                      // Días de calendario: sin cambio de zona, igual que los límites del periodo
+                                      label: `${formatCreatedAt(p.dateInitPeriod)} - ${formatCreatedAt(p.dateEndPeriod)}`,
                                       value: Number(p.id),
                                     }))}
                                     register={register("idPeriod", { required: periods.length > 0 })}
@@ -661,6 +756,15 @@ function CreateVacationComponent({
                             <h6 className="mb-0 fw-bold">Fechas de vacaciones</h6>
                           </div>
 
+                          {/* Las fechas aparecen hasta que hay un periodo vacacional seleccionado */}
+                          <ConditionalRender cond={!selectedPeriod}>
+                            <p className="text-muted mb-0">
+                              <i className="bi bi-info-circle me-2" />
+                              Selecciona un periodo vacacional para capturar las fechas.
+                            </p>
+                          </ConditionalRender>
+
+                          <ConditionalRender cond={!!selectedPeriod}>
                           <Row className="g-3">
                             <Col md={6}>
                               <Form.Group>
@@ -678,7 +782,7 @@ function CreateVacationComponent({
                                 <i className="bi bi-calendar3" />
                               </Button>
 
-                              <ConditionalRender cond={!dateError}>
+                              <ConditionalRender cond={!!dateError}>
                                 <small className="text-danger d-block mt-1">{dateError}</small>
                               </ConditionalRender>
 
@@ -700,6 +804,8 @@ function CreateVacationComponent({
                                       inline
                                       selected={parsedDate}
                                       onChange={handleDateChange}
+                                      minDate={periodMinDate}
+                                      maxDate={periodMaxDate}
                                       shouldCloseOnSelect={false}
                                       disabledKeyboardNavigation
                                       monthsShown={1}
@@ -731,7 +837,7 @@ function CreateVacationComponent({
                                 <i className="bi bi-calendar3" />
                               </Button>
 
-                              <ConditionalRender cond={!dateErrorEnd}>
+                              <ConditionalRender cond={!!dateErrorEnd}>
                                 <small className="text-danger d-block mt-1">{dateErrorEnd}</small>
                               </ConditionalRender>
 
@@ -755,6 +861,7 @@ function CreateVacationComponent({
                                       onChange={handleDateChangeEnd}
                                       readOnly={!parsedDate}
                                       minDate={parsedDate || new Date()}
+                                      maxDate={periodMaxDate}
                                       shouldCloseOnSelect={false}
                                       disabledKeyboardNavigation
                                       monthsShown={1}
@@ -769,7 +876,63 @@ function CreateVacationComponent({
                                 )}
                               </Overlay>
                             </Col>
+
+                            <Col md={6}>
+                              <Form.Group>
+                                <Form.Label className="fw-semibold">Fecha de regreso a labores:</Form.Label>
+                              </Form.Group>
+
+                              <Button
+                                ref={dateButtonRefReturn}
+                                style={{ height: "35px" }}
+                                variant="outline-secondary"
+                                className={`w-100 d-flex align-items-center justify-content-between text-uppercase ${returnDateMessage ? "border-danger text-danger" : ""}`}
+                                onClick={() => setShowCalendarReturn((s) => !s)}
+                              >
+                                <span>{selectedReturnDate ? formatCreatedAt(selectedReturnDate) : "Selecciona una fecha"}</span>
+                                <i className="bi bi-calendar3" />
+                              </Button>
+
+                              <ConditionalRender cond={!!returnDateMessage}>
+                                <small className="text-danger d-block mt-1">{returnDateMessage}</small>
+                              </ConditionalRender>
+
+                              <Overlay
+                                target={dateButtonRefReturn.current}
+                                show={showCalendarReturn}
+                                placement="bottom-start"
+                                rootClose
+                                container={() => document.body}
+                                onHide={() => setShowCalendarReturn(false)}
+                              >
+                                {({ ref, style }) => (
+                                  <div
+                                    ref={ref}
+                                    style={style}
+                                    className="date-multi-popover shadow-lg rounded-4 overflow-hidden bg-light text-capitalize"
+                                  >
+                                    <DatePicker
+                                      inline
+                                      selected={parsedReturnDate}
+                                      onChange={handleDateChangeReturn}
+                                      readOnly={!parsedDateEnd}
+                                      minDate={minReturnDate}
+                                      shouldCloseOnSelect={false}
+                                      disabledKeyboardNavigation
+                                      monthsShown={1}
+                                      locale="es"
+                                    />
+                                    <Col xs={12}>
+                                      <Button variant="primary" className="w-100" onClick={() => setShowCalendarReturn(false)}>
+                                        Aplicar
+                                      </Button>
+                                    </Col>
+                                  </div>
+                                )}
+                              </Overlay>
+                            </Col>
                           </Row>
+                          </ConditionalRender>
                         </Card.Body>
                       </Card>
 

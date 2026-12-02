@@ -129,11 +129,35 @@ export default function CreatePermissionComponent({
   }, [data]);
 
 
+  // Los errores de Fecha Inicio y Fecha Final se muestran hasta que el usuario intenta guardar
+  const [showDateErrors, setShowDateErrors] = useState(false);
+
+  // Sin modalidad elegida no se muestran las fechas; el error va debajo de las opciones Horas / Días
+  const modeError = showDateErrors && !modeSelect
+    ? "Selecciona si el permiso es por horas o por días"
+    : "";
+
+  // Por horas: la hora final debe ser mayor a la inicial. Se avisa en cuanto capturan las dos.
+  // Los valores del input time llegan como HH:mm, así que se comparan como texto.
+  const hourInitValue = watch("hourInit");
+  const hourEndValue = watch("hourEnd");
+  const hourEndError = modeSelect === "forHours" && hourInitValue && hourEndValue && hourEndValue <= hourInitValue
+    ? "La hora final debe ser mayor a la hora inicial"
+    : "";
+
+  // Por horas, las dos horas son obligatorias; el aviso sale al intentar guardar
+  const hourInitRequiredError = showDateErrors && modeSelect === "forHours" && !hourInitValue
+    ? "La hora inicial es requerida"
+    : "";
+  const hourEndRequiredError = showDateErrors && modeSelect === "forHours" && !hourEndValue
+    ? "La hora final es requerida"
+    : "";
+
   //Calendario inicio
-  const [dateError] = useState("");
   const dateButtonRef = useRef(null);
 
   const selectedDate = watch("dateInit");
+  const dateError = showDateErrors && !selectedDate ? "La fecha de inicio es requerida" : "";
   const parsedDate = selectedDate
     ? moment(selectedDate, "YYYY-MM-DD").toDate()
     : null;
@@ -146,10 +170,13 @@ export default function CreatePermissionComponent({
 
 
   //Calendario fin
-  const [dateErrorEnd] = useState("");
   const dateButtonRefEnd = useRef(null);
 
   const selectedDateEnd = watch("dateEnd");
+  // Solo aplica por días: por horas la fecha final se iguala a la de inicio y el campo no se muestra
+  const dateErrorEnd = showDateErrors && modeSelect === "forDays" && !selectedDateEnd
+    ? "La fecha final es requerida"
+    : "";
   const parsedDateEnd = selectedDateEnd
     ? moment(selectedDateEnd, "YYYY-MM-DD").toDate()
     : null;
@@ -459,8 +486,15 @@ export default function CreatePermissionComponent({
   };
 
   const onSubmit: SubmitHandler<TInputs> = async (data) => {
-    // El error de la fecha de regreso se muestra junto al campo, sin alerta
-    if (getReturnDateError(data)) {
+    // Los errores de fechas se muestran junto a cada campo, sin alerta
+    const missingDates = !data.modeSelect
+      || !data.dateInit
+      || (data.modeSelect === "forDays" && !data.dateEnd)
+      || (data.modeSelect === "forHours" && (!data.hourInit || !data.hourEnd));
+    const returnDateInvalid = !!getReturnDateError(data);
+
+    if (missingDates || returnDateInvalid || hourEndError) {
+      setShowDateErrors(true);
       setShowReturnDateError(true);
       return;
     }
@@ -562,6 +596,7 @@ export default function CreatePermissionComponent({
                       disabled={isSubmitting || loading || !isDirty}
                       onClick={() => {
                         reset(DEFAULT_VALUES);
+                        setShowDateErrors(false);
                         setShowReturnDateError(false);
                       }}
                     >
@@ -734,8 +769,14 @@ export default function CreatePermissionComponent({
                                   id="forDays"
                                 />
                               </div>
+
+                              <ConditionalRender cond={!!modeError}>
+                                <small className="text-danger d-block mt-1">{modeError}</small>
+                              </ConditionalRender>
                             </Col>
 
+                            {/* Los campos de fecha y hora aparecen hasta que eligen Horas o Días */}
+                            <ConditionalRender cond={!!modeSelect}>
                             <Col md={6}>
                               <Form.Group>
                                 <Form.Label className="fw-semibold">Fecha Inicio:</Form.Label>
@@ -752,7 +793,7 @@ export default function CreatePermissionComponent({
                                 <i className="bi bi-calendar3" />
                               </Button>
 
-                              <ConditionalRender cond={!dateError}>
+                              <ConditionalRender cond={!!dateError}>
                                 <small className="text-danger d-block mt-1">{dateError}</small>
                               </ConditionalRender>
 
@@ -789,8 +830,9 @@ export default function CreatePermissionComponent({
                                 )}
                               </Overlay>
                             </Col>
+                            </ConditionalRender>
 
-                            <ConditionalRender cond={modeSelect !== "forHours"}>
+                            <ConditionalRender cond={modeSelect === "forDays"}>
                               <Col md={6}>
                                 <Form.Group>
                                   <Form.Label className="fw-semibold">Fecha Final:</Form.Label>
@@ -807,7 +849,7 @@ export default function CreatePermissionComponent({
                                   <i className="bi bi-calendar3" />
                                 </Button>
 
-                                <ConditionalRender cond={!dateErrorEnd}>
+                                <ConditionalRender cond={!!dateErrorEnd}>
                                   <small className="text-danger d-block mt-1">{dateErrorEnd}</small>
                                 </ConditionalRender>
 
@@ -856,6 +898,8 @@ export default function CreatePermissionComponent({
                                   label="Hora inicial:"
                                   className="text-left border"
                                   type="time"
+                                  invalid={!!hourInitRequiredError}
+                                  feedBack={hourInitRequiredError}
                                 />
                               </Col>
 
@@ -865,11 +909,14 @@ export default function CreatePermissionComponent({
                                   register={register("hourEnd")}
                                   className="text-left border"
                                   type="time"
+                                  invalid={!!(hourEndRequiredError || hourEndError)}
+                                  feedBack={hourEndRequiredError || hourEndError}
                                 />
                               </Col>
                             </Row>
                           </ConditionalRender>
 
+                          <ConditionalRender cond={!!modeSelect}>
                           <Row className="g-3 mt-0">
                             <Col md={6}>
                               <Form.Group>
@@ -926,6 +973,7 @@ export default function CreatePermissionComponent({
                               </Overlay>
                             </Col>
                           </Row>
+                          </ConditionalRender>
 
 
 

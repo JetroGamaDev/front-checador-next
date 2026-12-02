@@ -184,7 +184,7 @@ export function DeviceOne({
                         <OverLay string="Actualizar Dispositivo">
                             <Button
                                 className="d-inline-flex align-items-center justify-content-center fw-semibold px-2 px-md-3"
-                                variant="primary"
+                                variant="info"
                                 onClick={() => setUpdateDeviceModal(true)}
                                 disabled={loading}
                             >

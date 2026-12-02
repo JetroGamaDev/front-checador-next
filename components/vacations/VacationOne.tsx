@@ -8,7 +8,6 @@ import {
   Container,
   Row,
 } from "react-bootstrap";
-import { formatDate } from "date-fns";
 
 import SignaturesVacationView from "@/components/vacations/SignaturesVacationView";
 import { FormBook, FormPage } from "../templates/FormView";
@@ -73,13 +72,11 @@ function statusVariant(status?: string | null) {
   }
 }
 
-function safeDate(date?: string | Date | null, fmt = "dd/MM/yyyy") {
+// Fechas del periodo: son días de calendario, se muestran sin cambio de zona (antes salían un día antes).
+// Sin fecha regresa "—": formatCreatedAt sin valor daría el día de hoy.
+function safeDate(date?: string | Date | null) {
   if (!date) return "—";
-  try {
-    return formatDate(new Date(date), fmt);
-  } catch {
-    return "—";
-  }
+  return formatCreatedAt(date instanceof Date ? date.toISOString() : date);
 }
 
 type DayBreakdown = {
@@ -544,7 +541,7 @@ export default function ShowInfoVacation({
                       </ConditionalRender>
 
                       <Row className="g-3">
-                        <Col xs={12} md={6} xl={4}>
+                        <Col xs={12} md={6} xl={3}>
                           <div className="border rounded-3 p-3 text-center h-100">
                             <i className="bi bi-calendar-event text-success fs-5 mb-2 d-block" />
                             <div className="text-muted small">Inicio</div>
@@ -554,7 +551,7 @@ export default function ShowInfoVacation({
                           </div>
                         </Col>
 
-                        <Col xs={12} md={6} xl={4}>
+                        <Col xs={12} md={6} xl={3}>
                           <div className="border rounded-3 p-3 text-center h-100">
                             <i className="bi bi-calendar-x text-danger fs-5 mb-2 d-block" />
                             <div className="text-muted small">Fin</div>
@@ -564,7 +561,18 @@ export default function ShowInfoVacation({
                           </div>
                         </Col>
 
-                        <Col xs={12} md={6} xl={4}>
+                        <Col xs={12} md={6} xl={3}>
+                          <div className="border rounded-3 p-3 text-center h-100">
+                            <i className="bi bi-calendar-check text-primary fs-5 mb-2 d-block" />
+                            <div className="text-muted small">Regreso a labores</div>
+                            <div className="fw-semibold">
+                              {/* Sin fecha, formatCreatedAt daría el día de hoy; las viejas y las automáticas no la traen */}
+                              {vacation.returnDate ? formatCreatedAt(vacation.returnDate) : "—"}
+                            </div>
+                          </div>
+                        </Col>
+
+                        <Col xs={12} md={6} xl={3}>
                           <div className="border rounded-3 p-3 text-center h-100">
                             <i className="bi bi-hourglass-split text-info fs-5 mb-2 d-block" />
                             <div className="text-muted small">Días solicitados</div>

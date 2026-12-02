@@ -263,6 +263,7 @@ export async function createVacation({
     periodDescription: string;
     dateInit: string;
     dateEnd: string;
+    returnDate: string;
     signature: string;
     notes: string;
   };
@@ -284,6 +285,7 @@ export async function createVacation({
           biWeeklyPeriodVacationBonus: 1,
           dateInit: data.dateInit,
           dateEnd: data.dateEnd,
+          returnDate: data.returnDate,
           notes: data.notes ?? null,
         },
         {
