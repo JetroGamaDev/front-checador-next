@@ -197,6 +197,14 @@ function CreateVacationComponent({
   const directionList: EmployeeRef[] | undefined = config?.permissions.extra?.employees;
   const idEmployee = Number(session?.uid?.idEmployee);
 
+  // Cuando el líder sale de la lista de Dirección (por ejemplo, un líder que pide para sí mismo),
+  // el select muestra esa lista invertida (ver leaderOptions) y se preselecciona su primera opción,
+  // que es la última de directionList. Si cambia el orden de leaderOptions, hay que cambiar esto también.
+  const directionDefaultId = useMemo(() => {
+    const ids = (directionList ?? []).map((e) => Number(e.id)).filter(Boolean);
+    return ids[ids.length - 1] ?? null;
+  }, [directionList]);
+
   // Este sirve para filtrar el empleado al que se le asignara el registro
   useEffect(() => {
     if (roles?.isLeader && !roles?.isExtra) {
@@ -225,7 +233,7 @@ function CreateVacationComponent({
         const isLeaderNotExtra = roles?.isLeader && !roles?.isExtra;
 
         if (isLeaderNotExtra && !isDohSession && employeeId === ownId) {
-          setValue("idLeader", Number(directionList?.[0]?.id) || null, {
+          setValue("idLeader", directionDefaultId, {
             shouldDirty: true,
             shouldValidate: true,
           });
@@ -240,7 +248,7 @@ function CreateVacationComponent({
 
         if (empIsLeader) {
           if (isDohSession) {
-            setValue("idLeader", Number(directionList?.[0]?.id) || null, {
+            setValue("idLeader", directionDefaultId, {
               shouldDirty: true,
               shouldValidate: true,
             });
@@ -273,7 +281,7 @@ function CreateVacationComponent({
     return () => {
       cancelled = true;
     };
-  }, [idEmployeeSelected, config, setValue, session, directionList, roles]);
+  }, [idEmployeeSelected, config, setValue, session, directionDefaultId, roles]);
 
   const leaderOptions = useMemo(() => {
     const mapToOption = (e: Employee | EmployeeRef) => ({
@@ -282,11 +290,14 @@ function CreateVacationComponent({
       name: `${e.lastName?.toUpperCase()} ${e.name?.toUpperCase()}`
     });
 
+    
+
     function hasId<T extends Employee | EmployeeRef>(e: T): e is T & { id: number } {
       return e.id !== undefined;
     }
 
-    const directionOptions = (directionList ?? []).filter(hasId).map(mapToOption);
+    // const directionOptions = (directionList ?? []).filter(hasId).map(mapToOption);
+      const directionOptions = (directionList ?? []).filter(hasId).map(mapToOption).reverse();
     const isDohSession = !!roles?.isDoh;
     const selectedId = Number(idEmployeeSelected);
 
@@ -330,7 +341,7 @@ function CreateVacationComponent({
       return [];
     }
 
-    return employees.filter(hasId).map(mapToOption);
+    return employees.filter(hasId).map(mapToOption).reverse();
   }, [session, directionList, employees, idEmployeeSelected, roles]);
 
   useEffect(() => {
@@ -344,7 +355,7 @@ function CreateVacationComponent({
       const values: TInputs = {
         ...DEFAULT_VALUES,
         idEmployee: employeeId,
-        idLeader: Number(directionList?.[0]?.id)
+        idLeader: directionDefaultId
       };
 
       reset(values);
@@ -368,7 +379,7 @@ function CreateVacationComponent({
     };
 
     reset(values);
-  }, [reset, employees, session, directionList, roles]);
+  }, [reset, employees, session, directionDefaultId, roles]);
 
   // periodo seleccionado para mostrar stats
   const selectedPeriod = useMemo(() => {
@@ -445,6 +456,11 @@ function CreateVacationComponent({
 
     const run = async () => {
       try {
+        // El líder que pide para sí mismo ya tiene su valor por defecto (Dirección); aquí no se pisa
+        const isSelfLeader = !!roles?.isLeader && !roles?.isExtra && !roles?.isDoh
+          && Number(idEmployeeSelected) === Number(session?.uid?.idEmployee);
+        if (isSelfLeader) return;
+
         const res = await findEmployeeById({ id: Number(idEmployeeSelected) });
         if (cancelled) return;
 
@@ -473,7 +489,7 @@ function CreateVacationComponent({
     return () => {
       cancelled = true;
     };
-  }, [idEmployeeSelected, config, setValue]);
+  }, [idEmployeeSelected, config, setValue, roles, session]);
 
   useEffect(() => {
     const dohFromConfig = config?.permissions?.approvalDoh?.idPerson;

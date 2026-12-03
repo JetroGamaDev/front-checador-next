@@ -501,7 +501,7 @@ export default function AbsencesTableClient({
                         Crear Penalización
                     </Button>
 
-                    <Button
+                    {/* <Button
                         variant="warning"
                         className="d-inline-flex align-items-center gap-2 fw-semibold px-3 ms-2"
                         onClick={handleGenerateFaults}
@@ -509,7 +509,7 @@ export default function AbsencesTableClient({
                     >
                         <i className="bi bi-person-x" />
                         Generar faltas
-                    </Button>
+                    </Button> */}
 
                     <Button
                         variant="black"

@@ -114,6 +114,14 @@ export default function CreateOvertimeComponent({
 
     const directionList: EmployeeRef[] | undefined = config?.permissions.extra?.employees;
 
+    // Cuando el líder sale de la lista de Dirección (por ejemplo, un líder que pide para sí mismo),
+    // el select muestra esa lista invertida (ver leaderOptions) y se preselecciona su primera opción,
+    // que es la última de directionList. Si cambia el orden de leaderOptions, hay que cambiar esto también.
+    const directionDefaultId = useMemo(() => {
+        const ids = (directionList ?? []).map((e) => Number(e.id)).filter(Boolean);
+        return ids[ids.length - 1] ?? null;
+    }, [directionList]);
+
 
     // Este sirve para filtrar el empleado al que se le asignara el registro
     useEffect(() => {
@@ -149,7 +157,7 @@ export default function CreateOvertimeComponent({
                 const isLeaderNotExtra = roles?.isLeader && !roles?.isExtra;
 
                 if (isLeaderNotExtra && !isDohSession && employeeId === ownId) {
-                    setValue("idLeader", Number(directionList?.[0]?.id) || null, {
+                    setValue("idLeader", directionDefaultId, {
                         shouldDirty: true,
                         shouldValidate: true,
                     });
@@ -164,7 +172,7 @@ export default function CreateOvertimeComponent({
 
                 if (empIsLeader) {
                     if (isDohSession) {
-                        setValue("idLeader", Number(directionList?.[0]?.id) || null, {
+                        setValue("idLeader", directionDefaultId, {
                             shouldDirty: true,
                             shouldValidate: true,
                         });
@@ -197,7 +205,7 @@ export default function CreateOvertimeComponent({
         return () => {
             cancelled = true;
         };
-    }, [idEmployeeSelected, config, setValue, session, directionList, roles]);
+    }, [idEmployeeSelected, config, setValue, session, directionDefaultId, roles]);
 
     const leaderOptions = useMemo(() => {
         const mapToOption = (e: Employee | EmployeeRef) => ({
@@ -209,7 +217,8 @@ export default function CreateOvertimeComponent({
             return e.id !== undefined;
         }
 
-        const directionOptions = (directionList ?? []).filter(hasId).map(mapToOption);
+        // Lista de Dirección invertida; el preseleccionado es su primera opción (ver directionDefaultId)
+        const directionOptions = (directionList ?? []).filter(hasId).map(mapToOption).reverse();
         const isDohSession = !!roles?.isDoh;
         const selectedId = Number(idEmployeeSelected);
 
@@ -253,7 +262,8 @@ export default function CreateOvertimeComponent({
             return [];
         }
 
-        return employees.filter(hasId).map(mapToOption);
+        // Invertida, igual que en vacaciones y permisos
+        return employees.filter(hasId).map(mapToOption).reverse();
     }, [session, directionList, employees, idEmployeeSelected, roles]);
 
     useEffect(() => {
@@ -276,6 +286,11 @@ export default function CreateOvertimeComponent({
             try {
                 const employeeId = Number(idEmployeeSelected);
                 if (!employeeId || Number.isNaN(employeeId)) return;
+
+                // El líder que pide para sí mismo ya tiene su valor por defecto (Dirección); aquí no se pisa
+                const isSelfLeader = !!roles?.isLeader && !roles?.isExtra && !roles?.isDoh
+                    && employeeId === Number(session?.uid?.idEmployee);
+                if (isSelfLeader) return;
 
                 const emp = await findEmployeeById({ id: employeeId });
 
@@ -310,7 +325,7 @@ export default function CreateOvertimeComponent({
         return () => {
             cancelled = true;
         };
-    }, [idEmployeeSelected, config, setValue]);
+    }, [idEmployeeSelected, config, setValue, roles, session]);
 
     useEffect(() => {
         const employeeId = Number(session?.uid?.id);
@@ -321,7 +336,7 @@ export default function CreateOvertimeComponent({
             const values: TInputsOvertime = {
                 ...DEFAULT_VALUES,
                 idEmployee: employeeId,
-                idLeader: Number(directionList?.[0]?.id)
+                idLeader: directionDefaultId
             };
 
             reset(values);
@@ -345,7 +360,7 @@ export default function CreateOvertimeComponent({
         };
 
         reset(values);
-    }, [reset, employees, session, directionList, roles]);
+    }, [reset, employees, session, directionDefaultId, roles]);
 
     useEffect(() => {
         const dohFromConfig = config?.permissions?.approvalDoh?.idPerson;
