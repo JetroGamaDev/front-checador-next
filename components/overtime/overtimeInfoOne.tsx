@@ -218,7 +218,7 @@ export function OvertimeOne({
             <OvertimeOneError />
         )
     }
-
+    
     return (
         <>
             <ConditionalRender cond={loading}>
@@ -256,7 +256,7 @@ export function OvertimeOne({
                                     disabled={loading}
                                 >
                                     <i className="bi bi-trash" />
-    
+
                                     <span className="d-none d-md-inline ms-2">
                                         Eliminar registro
                                     </span>
@@ -332,20 +332,18 @@ export function OvertimeOne({
                             </ConditionalRender>
                         </OverLay>
 
-                        <OverLay string={signaturesComplete ? "Descargar formato" : "Disponible cuando todas las firmas estén completas"}>
-                            {/* Un botón deshabilitado no recibe el mouse: el span muestra el tooltip */}
-                            <span className="d-inline-block">
+                        <OverLay string="Descargar formato">
+                            <ConditionalRender cond={signaturesComplete}>
                                 <Button
                                     className="d-inline-flex align-items-center justify-content-center fw-semibold px-2 px-md-3 border"
                                     variant="dark"
                                     onClick={() => setOvertimePDFModal(true)}
-                                    disabled={!signaturesComplete || loading}
                                     style={!signaturesComplete ? { pointerEvents: "none" } : undefined}
                                 >
                                     <i className="bi bi-filetype-pdf" />
                                     <span className="d-none d-md-inline ms-2">Descargar formato</span>
                                 </Button>
-                            </span>
+                            </ConditionalRender>
                         </OverLay>
 
                         {/* Aprobada y propia: ya no la elimina el empleado */}
