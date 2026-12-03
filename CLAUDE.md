@@ -214,7 +214,7 @@ Usar el helper equivocado corre el día o la hora. Antes de mostrar una fecha, d
   - `main` existe, pero producción sale de `master`.
 - **CI:** `.github/workflows/deploy.yml`, en un runner self-hosted, corre `bash docker/deploy.sh prod|staging` con cada push a esas ramas.
 - **Docker:**
-  - `Dockerfile` en varias etapas, sobre `node:22-bookworm-slim`, con salida standalone y usuario `node`.
+  - `Dockerfile` en varias etapas, sobre `node:24.22.3-bookworm-slim` (Node 24.22.3, igual que `.nvmrc`), con salida standalone y usuario `node`.
   - Healthcheck a `/api/server-time`.
 - **Puertos:** producción en `127.0.0.1:3003`, staging en `127.0.0.1:3004`. Se publica detrás de un túnel de Cloudflare.
 - **Variables:** en el servidor, en `/opt/checador-front/<env>.env`, fuera del repo.

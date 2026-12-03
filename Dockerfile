@@ -3,7 +3,7 @@
 # Front del Checador (Next.js con SSR, server actions y middleware de auth).
 # Necesita un servidor Node: se compila en modo "standalone" y se sirve con node server.js.
 
-ARG NODE_IMAGE=node:22-bookworm-slim
+ARG NODE_IMAGE=node:24.22.3-bookworm-slim
 
 # ---------- 1. Dependencias ----------
 FROM ${NODE_IMAGE} AS deps

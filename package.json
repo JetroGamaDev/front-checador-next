@@ -40,7 +40,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@types/jquery": "^4.0.1",
-    "@types/node": "^20.19.43",
+    "@types/node": "^24.19.4",
     "@types/react": "^19",
     "@types/react-datepicker": "^6.2.0",
     "@types/react-dom": "^19",
@@ -48,5 +48,8 @@
     "eslint": "^9",
     "eslint-config-next": "15.5.4",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=24.22.3 <25"
   }
 }
