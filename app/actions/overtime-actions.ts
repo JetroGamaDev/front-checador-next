@@ -422,3 +422,61 @@ export async function fetchSignatureOverTime({
     };
   }
 }
+
+// Descarga del formato oficial "Solicitud y autorización de horas extras".
+// El back solo lo genera con todas las firmas completas; si no, responde 400 "El documento aun no esta listo".
+export async function fetchOvertimePDF({
+  id,
+}: {
+  id: string | null;
+}): Promise<ActionResponse<string>> {
+  try {
+    if (!id) throw new Error("No se ha definido el registro");
+
+    const { apiToken, API_URL: apiUrl } = await storeAction();
+
+    // Con responseType "arraybuffer" el cuerpo de un error también llega en binario:
+    // se decodifica para leer message (400, 404) o error (500).
+    const readBackendError = (data: unknown): string | undefined => {
+      try {
+        const json = JSON.parse(Buffer.from(data as ArrayBuffer).toString("utf8"));
+        return json?.message || json?.error;
+      } catch {
+        return undefined;
+      }
+    };
+
+    const pdf = await axios
+      .get(`${apiUrl}/overtime/generar-pdf/${Number(id)}`, {
+        headers: {
+          Authorization: `Bearer ${apiToken}`,
+        },
+        responseType: "arraybuffer",
+      })
+      .then((res) => {
+        // Un JSON con estado 200 no es un PDF: se trata como error para no mostrar un archivo dañado
+        if (String(res.headers["content-type"] ?? "").includes("application/json")) {
+          throw new Error(readBackendError(res.data) || "Error al descargar el PDF");
+        }
+        return res.data;
+      })
+      .catch((err) => {
+        if (!axios.isAxiosError(err)) throw err;
+        throw new Error(readBackendError(err.response?.data) || "Error al descargar el PDF");
+      });
+
+    const base64 = Buffer.from(pdf).toString("base64");
+
+    return {
+      success: true,
+      message: "Archivo descargado",
+      data: `data:application/pdf;base64,${base64}`,
+    };
+  } catch (error: unknown) {
+    console.log(error);
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Error al descargar el PDF",
+    };
+  }
+}

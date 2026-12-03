@@ -108,7 +108,8 @@ export default function ShowInfoVacation({
   const [, setPeriods] = useState<PeriodVacation[]>([]);
   const [feedbackMsg] = useState("");
   const [feedback, setFeedback] = useState<FeedbackState>(null);
-  const showPDF = vacation?.signatures?.every((f) => f.url !== "");
+  // El back responde 400 mientras falten firmas: el botón solo aparece con todas firmadas (url con valor)
+  const showPDF = vacation?.signatures?.every((f) => !!f.url);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
 
@@ -502,7 +503,10 @@ export default function ShowInfoVacation({
                           <span className="text-muted"> Periodo vacacional </span>
                         </div>
                         <span className="fw-semibold text-end">
-                          {`${safeDate(vacation.period.dateInitPeriod)} - ${safeDate(vacation.period.dateEndPeriod)}`}
+                          {/* El back omite period si el periodo ya no existe */}
+                          {vacation.period
+                            ? `${safeDate(vacation.period.dateInitPeriod)} - ${safeDate(vacation.period.dateEndPeriod)}`
+                            : "—"}
                         </span>
                       </div>
                     </div>
@@ -651,7 +655,7 @@ export default function ShowInfoVacation({
                         <SignaturesVacationView
                           key={`${sign.id}-${sign.url}`}
                           idSolicitud={vacation.id}
-                          idPeriod={vacation.period.id}
+                          idPeriod={vacation.period?.id ?? Number(vacation.idPeriod)}
                           idEmployee={sign.idSignatory}
                           name={sign.name}
                           status={sign.status}

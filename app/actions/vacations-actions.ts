@@ -675,6 +675,18 @@ export async function fetchVacatiionPDF({
 
     const { apiToken, API_URL: apiUrl } = await storeAction();
 
+    // Con responseType "arraybuffer" el cuerpo de un error también llega en binario:
+    // hay que decodificarlo para leer message (400 "El documento aun no esta listo", 404)
+    // o error (500 "Error generando el documento").
+    const readBackendError = (data: unknown): string | undefined => {
+      try {
+        const json = JSON.parse(Buffer.from(data as ArrayBuffer).toString("utf8"));
+        return json?.message || json?.error;
+      } catch {
+        return undefined;
+      }
+    };
+
     const resImg = await axios
       .post(
         `${apiUrl}/vacations/generar-pdf/${Number(id)}`,
@@ -687,15 +699,15 @@ export async function fetchVacatiionPDF({
         }
       )
       .then((res) => {
+        // Un JSON con estado 200 no es un PDF: se trata como error para no mostrar un archivo dañado
+        if (String(res.headers["content-type"] ?? "").includes("application/json")) {
+          throw new Error(readBackendError(res.data) || "Error al descargar el PDF");
+        }
         return res.data;
       })
       .catch((err) => {
-        console.log(err.response);
-        throw new Error(
-          err.response.data.message
-            ? err.response.data.message
-            : "Error al descargar el PDF"
-        );
+        if (!axios.isAxiosError(err)) throw err;
+        throw new Error(readBackendError(err.response?.data) || "Error al descargar el PDF");
       });
 
     // Convertir a base64

@@ -23,6 +23,7 @@ import ModalBlur from "../ModalBlur";
 import DeleteOvertimeModal from "./DeleteOvertimeModal";
 import { canUploadLeaderSignature, findLeaderSignature, isLeaderLabel, normalizeSignatureLabel } from "@/lib/leaderSignature";
 import LeaderSlotNote from "../LeaderSlotNote";
+import OvertimePDFDownload from "./OvertimePDFDownload";
 
 
 function fullName(p?: { name?: string; lastName?: string } | null) {
@@ -86,6 +87,7 @@ export function OvertimeOne({
     const handleSignatureDoh = () => setSignatureDohModal(true);
 
     const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [overtimePDFModal, setOvertimePDFModal] = useState(false);
 
 
     const readInput = !roles?.isLeader
@@ -100,6 +102,9 @@ export function OvertimeOne({
 
     // Firmas del registro de overtime (array vacío si no existe)
     const signatures: ISignatures[] = useMemo(() => overtime?.signatures ?? [], [overtime?.signatures]);
+
+    // El back solo genera el formato con todas las firmas completas (si no, responde 400)
+    const signaturesComplete = signatures.length > 0 && signatures.every((s) => !!s.url);
 
     // ID del empleado con sesión activa
     const idEmployee = Number(session?.uid?.idEmployee);
@@ -325,6 +330,22 @@ export function OvertimeOne({
                                     </span>
                                 </Button>
                             </ConditionalRender>
+                        </OverLay>
+
+                        <OverLay string={signaturesComplete ? "Descargar formato" : "Disponible cuando todas las firmas estén completas"}>
+                            {/* Un botón deshabilitado no recibe el mouse: el span muestra el tooltip */}
+                            <span className="d-inline-block">
+                                <Button
+                                    className="d-inline-flex align-items-center justify-content-center fw-semibold px-2 px-md-3 border"
+                                    variant="dark"
+                                    onClick={() => setOvertimePDFModal(true)}
+                                    disabled={!signaturesComplete || loading}
+                                    style={!signaturesComplete ? { pointerEvents: "none" } : undefined}
+                                >
+                                    <i className="bi bi-filetype-pdf" />
+                                    <span className="d-none d-md-inline ms-2">Descargar formato</span>
+                                </Button>
+                            </span>
                         </OverLay>
 
                         {/* Aprobada y propia: ya no la elimina el empleado */}
@@ -612,6 +633,12 @@ export function OvertimeOne({
                         <SignatureDohModal
                             show={signatureDohModal}
                             onHide={() => setSignatureDohModal(false)}
+                            id={String(overtime.id)}
+                        />
+
+                        <OvertimePDFDownload
+                            show={overtimePDFModal}
+                            onHide={() => setOvertimePDFModal(false)}
                             id={String(overtime.id)}
                         />
 

@@ -268,12 +268,13 @@ export default function VacationsTableClient({
       key: "period",
       label: "Periodo Vacacional",
       align: "center",
-      accessor: (row) => row.period.periodDescription,
+      // El back omite period si el periodo ya no existe: sin ?. se caía toda la tabla
+      accessor: (row) => row.period?.periodDescription ?? "—",
       filterable: true,
       type: "string",
       render: (row) => (
         <div className="text-center">
-          {row.period.periodDescription}
+          {row.period?.periodDescription ?? "—"}
         </div>
       ),
     },

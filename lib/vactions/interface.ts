@@ -38,7 +38,8 @@ export interface Vacations extends ILeaderSlotFields {
         name: string;
         lastName: string;
     };
-    period: {
+    // Opcional: el back no lo manda si el periodo ya no existe
+    period?: {
         _id: string;
         id: number;
         periodDescription: string;
