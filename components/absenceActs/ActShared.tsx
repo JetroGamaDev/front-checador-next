@@ -14,6 +14,13 @@ import {
 
 const BADGE = "badge rounded-pill px-3 py-2 fw-semibold border";
 
+export function formatFileSize(bytes?: number | null) {
+    const n = Number(bytes) || 0;
+    if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+    if (n >= 1024) return `${Math.round(n / 1024)} KB`;
+    return `${n} B`;
+}
+
 export const ACT_STATUS_OPTIONS: { value: TAbsenceActStatus; label: string }[] = [
     { value: "PENDIENTE_FIRMAS", label: "Pendiente de firmas" },
     { value: "EN_AUDIENCIA", label: "En audiencia" },

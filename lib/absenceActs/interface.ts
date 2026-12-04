@@ -2,7 +2,7 @@
 
 export type TAbsenceActStatus = "PENDIENTE_FIRMAS" | "EN_AUDIENCIA" | "CONCLUIDA" | "CANCELADA";
 
-// EMPLOYEE, LEADER, DOH y, si el trabajador se niega a firmar, WITNESS_1..4
+// EMPLOYEE, LEADER, DOH y WITNESS_1..4 (los testigos se eligen al crear el acta)
 export type TAbsenceActSlotKey = string;
 
 export type TAbsenceActResult = "JUSTIFICADA" | "INJUSTIFICADA";
@@ -30,7 +30,9 @@ export interface IAbsenceActDraft {
     employeePosition?: string | null;
     absenceDate?: string | null;
     fields?: Partial<IAbsenceActFields> | null;
-    signatures?: { key: TAbsenceActSlotKey; label: string; name?: string | null; position?: string | null }[];
+    signatures?: { key: TAbsenceActSlotKey; label: string; idSignatory?: number | null; name?: string | null; position?: string | null }[];
+    // Ids que no pueden ser testigos (trabajador, líder y DOH)
+    witnessExcludedIds?: number[] | null;
     problem?: string | null;
 }
 
@@ -52,6 +54,8 @@ export interface IAbsenceActDetermination {
     proofPresented?: string | null;
     determinedAt?: string | null;
     determinedBy?: { name?: string | null } | null;
+    // Anexo de la determinación; null para los testigos o si no se adjuntó
+    proofFile?: { fileName: string; mimeType: string; size: number } | null;
 }
 
 export interface IAbsenceActContent {
@@ -73,7 +77,12 @@ export interface IAbsenceActViewer {
     hostSlots?: TAbsenceActSlotKey[];
     canEdit?: boolean;
     canRefuse?: boolean;
+    // false para quien solo es testigo
+    canViewAbsence?: boolean;
+    // false para el propio trabajador y los testigos
+    canOpenEmployeeDocuments?: boolean;
     canDetermine?: boolean;
+    // Ya siempre viene en false: la determinación la firma quien está en la sesión
     determineNeedsCredentials?: boolean;
     injustifiedAvailableAt?: string | null;
     determinationProblemInjustified?: string | null;
@@ -100,6 +109,8 @@ export interface IAbsenceAct {
     signatures?: IAbsenceActSignature[];
     determination?: IAbsenceActDetermination | null;
     hasDocument?: boolean;
+    // Id del PDF del acta en los documentos del empleado
+    idDocument?: number | null;
     content?: IAbsenceActContent | null;
     viewer?: IAbsenceActViewer | null;
 }

@@ -20,6 +20,8 @@ import ErrorOverlay from "../ErrorOverlay";
 import SuccessOverlay from "../SuccessOverlay";
 import { formatLabel } from "../devices/DevicesTableClient";
 import { getActDraft } from "@/app/actions/absenceActs-actions";
+import { fetchEmployees } from "@/app/actions/employee-actions";
+import { Employee } from "@/lib/definitions";
 import { IAbsenceActByAbsence, IAbsenceActDraft } from "@/lib/absenceActs/interface";
 import ActFormModal from "../absenceActs/ActFormModal";
 
@@ -175,6 +177,8 @@ export function AbsenceOne({
     const existingAct = actInfo?.act ?? null;
     const canCreateAct = !existingAct && actInfo?.canCreate === true && isUnjustified;
     const [actDraft, setActDraft] = useState<IAbsenceActDraft | null>(null);
+    // Empleados para escoger a los testigos del acta
+    const [actEmployees, setActEmployees] = useState<Employee[]>([]);
 
 
     //========== Helpers =============
@@ -324,7 +328,10 @@ export function AbsenceOne({
             setFeedback("loading");
             setFeedbackMsg("Preparando acta...");
 
-            const res = await getActDraft({ idAbsence: Number(absence.id) });
+            const [res, employeesRes] = await Promise.all([
+                getActDraft({ idAbsence: Number(absence.id) }),
+                fetchEmployees({ page: 1, limit: 500 }),
+            ]);
 
             if (!res.success || !res.data) {
                 setFeedbackMsg(res.message || "No se pudo cargar el borrador del acta");
@@ -333,6 +340,7 @@ export function AbsenceOne({
             }
 
             setFeedback(null);
+            setActEmployees(employeesRes.data ?? []);
             setActDraft(res.data);
         } catch {
             setFeedbackMsg("Error inesperado, intenta de nuevo");
@@ -883,6 +891,13 @@ export function AbsenceOne({
                             }}
                             defaults={actDraft?.fields}
                             problem={actDraft?.problem}
+                            employees={actEmployees}
+                            witnessExcludedIds={
+                                actDraft?.witnessExcludedIds ??
+                                (actDraft?.signatures ?? [])
+                                    .filter((s) => !s.key.startsWith("WITNESS_") && s.idSignatory)
+                                    .map((s) => Number(s.idSignatory))
+                            }
                             onClose={() => setActDraft(null)}
                         />
                     </ModalBlur>

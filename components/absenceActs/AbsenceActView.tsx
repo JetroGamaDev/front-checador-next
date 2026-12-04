@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Card, Col, Container, Row } from "react-bootstrap";
-import { getAbsenceActPdf, getAbsenceActSignature } from "@/app/actions/absenceActs-actions";
+import { getAbsenceActPdf, getAbsenceActProof, getAbsenceActSignature, refuseAbsenceAct } from "@/app/actions/absenceActs-actions";
 import { fetchEmployees } from "@/app/actions/employee-actions";
 import { useModals } from "@/context/ModalContext";
 import { Employee } from "@/lib/definitions";
@@ -17,18 +18,20 @@ import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
 import ModalBlur from "../ModalBlur";
 import OverLay from "../templates/OverLay";
-import { ActDocumentPreview, ActResultBadge, ActStatusBadge } from "./ActShared";
+import { ActDocumentPreview, ActResultBadge, ActStatusBadge, formatFileSize } from "./ActShared";
 import ActSignatureBox from "./ActSignatureBox";
 import ActSignModal from "./ActSignModal";
 import ActFormModal from "./ActFormModal";
 import ActRefusalModal from "./ActRefusalModal";
 import ActDeterminationModal from "./ActDeterminationModal";
+import { witnessesFromSignatures } from "./ActWitnessesFields";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
 type OpenModal =
     | { type: "sign"; slot: IAbsenceActSignature; host: boolean }
-    | { type: "edit" }
+    | { type: "edit"; employees: Employee[] }
+    // Solo actas viejas sin testigos
     | { type: "refusal"; employees: Employee[] }
     | { type: "determination" }
     | null;
@@ -42,6 +45,8 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
     const [feedback, setFeedback] = useState<FeedbackState>(null);
     const [feedbackMsg, setFeedbackMsg] = useState("");
     const [determinationImg, setDeterminationImg] = useState<string | null>(null);
+    // 409 en la negativa: al cerrar el aviso se recarga el acta
+    const [refreshOnError, setRefreshOnError] = useState(false);
 
     useEffect(() => {
         setAct(initialAct);
@@ -52,10 +57,14 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
     const hostSlots = viewer.hostSlots ?? [];
     const waitingSignatures = act.status === "PENDIENTE_FIRMAS";
     const visibleSignatures = (act.signatures ?? []).filter((s) => s.required !== false);
-    const dohSlot = (act.signatures ?? []).find((s) => s.key === "DOH");
     const canDetermine = viewer.canDetermine === true && act.status === "EN_AUDIENCIA";
+    // Trabajador, líder y DOH no pueden ser testigos
+    const witnessExcludedIds = [
+        act.idEmployee,
+        ...(act.signatures ?? []).filter((s) => !s.key.startsWith("WITNESS_") && s.idSignatory).map((s) => Number(s.idSignatory)),
+    ].filter(Boolean);
 
-    // Firma del gerente de DOH en la determinación
+    // Firma de DOH en la determinación
     useEffect(() => {
         if (!act.determination) {
             setDeterminationImg(null);
@@ -92,16 +101,84 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
         router.push(`/app/absences?view_type=form&id=${act.idAbsence}`);
     };
 
-    const handleOpenRefusal = async () => {
+    // Empleados para el buscador de testigos; el modal se abre hasta tenerlos
+    const openWithEmployees = async (type: "edit" | "refusal") => {
         try {
             setFeedback("loading");
             setFeedbackMsg("Cargando empleados...");
             const res = await fetchEmployees({ page: 1, limit: 500 });
             setFeedback(null);
-            setModal({ type: "refusal", employees: res.data ?? [] });
+            setModal({ type, employees: res.data ?? [] });
         } catch {
             setFeedbackMsg("No se pudieron cargar los empleados");
             setFeedback("error");
+        }
+    };
+
+    // Los testigos ya están en el acta: solo se confirma la negativa
+    const handleRefuse = () => {
+        modalConfirm("¿Seguro que quieres registrar que el trabajador se negó a firmar?", async () => {
+            try {
+                setFeedback("loading");
+                setFeedbackMsg("Registrando negativa...");
+
+                const res = await refuseAbsenceAct({ id: act.id });
+
+                if (!res.success) {
+                    // Acta creada antes del cambio: hay que escoger los testigos
+                    if (res.status === 400 && /no tiene testigos/i.test(res.message ?? "")) {
+                        await openWithEmployees("refusal");
+                        return;
+                    }
+                    setRefreshOnError(res.status === 409);
+                    setFeedbackMsg(res.message || "No se pudo registrar la negativa a firmar");
+                    setFeedback("error");
+                    return;
+                }
+
+                if (res.data?.id) setAct(res.data);
+                setFeedbackMsg(res.message || "Negativa registrada correctamente");
+                setFeedback("success");
+            } catch {
+                setFeedbackMsg("Error inesperado, intenta de nuevo");
+                setFeedback("error");
+            }
+        });
+    };
+
+    // Comprobante anexo de la determinación en otra pestaña
+    const handleProof = () => {
+        modalConfirm("¿Quieres abrir el comprobante?", async () => {
+            const tab = openBlankTab();
+            try {
+                setFeedback("loading");
+                setFeedbackMsg("Abriendo comprobante...");
+
+                const res = await getAbsenceActProof({ id: act.id });
+
+                if (!res.success || !res.data) {
+                    tab?.close();
+                    setFeedbackMsg(res.message || "No se pudo abrir el comprobante");
+                    setFeedback("error");
+                    return;
+                }
+
+                showPdfInTab(tab, res.data.base64, act.determination?.proofFile?.fileName || res.data.fileName, res.data.mimeType);
+                setFeedback(null);
+            } catch {
+                tab?.close();
+                setFeedbackMsg("Error inesperado al abrir el comprobante");
+                setFeedback("error");
+            }
+        });
+    };
+
+    const handleFeedbackDone = () => {
+        const wasSuccess = feedback === "success";
+        setFeedback(null);
+        if (wasSuccess || refreshOnError) {
+            setRefreshOnError(false);
+            router.refresh();
         }
     };
 
@@ -154,7 +231,7 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
                                 <Button
                                     variant="info"
                                     className="d-inline-flex align-items-center fw-semibold px-2 px-md-3"
-                                    onClick={() => setModal({ type: "edit" })}
+                                    onClick={() => openWithEmployees("edit")}
                                     disabled={feedback === "loading"}
                                 >
                                     <i className="bi bi-pencil" />
@@ -164,11 +241,11 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
                         </ConditionalRender>
 
                         <ConditionalRender cond={viewer.canRefuse === true && waitingSignatures}>
-                            <OverLay string="Registra a 4 testigos en lugar de la firma del trabajador">
+                            <OverLay string="La casilla del trabajador queda como «Se negó a firmar»; las demás firmas siguen">
                                 <Button
                                     variant="outline-danger"
                                     className="d-inline-flex align-items-center fw-semibold px-2 px-md-3"
-                                    onClick={handleOpenRefusal}
+                                    onClick={handleRefuse}
                                     disabled={feedback === "loading"}
                                 >
                                     <i className="bi bi-person-x" />
@@ -193,17 +270,20 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
                     </div>
 
                     <div className="d-flex gap-2 flex-wrap">
-                        <OverLay string="Abre el detalle de la falta">
-                            <Button
-                                variant="outline-info"
-                                onClick={handleGoAbsence}
-                                disabled={feedback === "loading" || !act.idAbsence}
-                                className="d-inline-flex align-items-center gap-2 fw-semibold px-2 px-md-3"
-                            >
-                                <i className="bi bi-calendar-x" />
-                                <span className="d-none d-md-inline">Ver falta</span>
-                            </Button>
-                        </OverLay>
+                        {/* Los que solo son testigos no ven la falta */}
+                        <ConditionalRender cond={viewer.canViewAbsence === true}>
+                            <OverLay string="Abre el detalle de la falta">
+                                <Button
+                                    variant="outline-info"
+                                    onClick={handleGoAbsence}
+                                    disabled={feedback === "loading" || !act.idAbsence}
+                                    className="d-inline-flex align-items-center gap-2 fw-semibold px-2 px-md-3"
+                                >
+                                    <i className="bi bi-calendar-x" />
+                                    <span className="d-none d-md-inline">Ver falta</span>
+                                </Button>
+                            </OverLay>
+                        </ConditionalRender>
                         <Button
                             variant="outline-secondary"
                             onClick={handleBack}
@@ -226,15 +306,6 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
                         {act.employeePosition ? ` · ${act.employeePosition}` : ""}
                         {` · Falta del ${formatCreatedAt(act.absenceDate ?? undefined)}`}
                     </p>
-
-                    <ConditionalRender cond={act.status === "EN_AUDIENCIA" && !!act.audienceEndsAt}>
-                        <div className="mt-2 ms-1">
-                            <span className="badge rounded-pill px-3 py-2 fw-semibold bg-info-subtle text-info-emphasis border border-info-subtle text-wrap text-start">
-                                <i className="bi bi-hourglass-split me-1" />
-                                Plazo del trabajador hasta: {formatDateHours(act.audienceEndsAt ?? undefined)}
-                            </span>
-                        </div>
-                    </ConditionalRender>
 
                     <ConditionalRender cond={act.status === "CANCELADA"}>
                         <div className="mt-2 ms-1 small text-muted">
@@ -328,7 +399,46 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
                                             <div className="text-muted small">Fecha</div>
                                             <div className="fw-semibold">{formatDateHours(act.determination?.determinedAt ?? undefined)}</div>
                                         </div>
-                                        <ConditionalRender cond={act.hasDocument === true}>
+                                        <ConditionalRender cond={!!act.determination?.proofFile}>
+                                            <div>
+                                                <div className="text-muted small">Anexo: comprobante</div>
+                                                <div className="d-flex flex-wrap align-items-center gap-2">
+                                                    <span className="fw-semibold text-break small">
+                                                        {act.determination?.proofFile?.fileName}
+                                                        <span className="text-muted fw-normal"> · {formatFileSize(act.determination?.proofFile?.size)}</span>
+                                                    </span>
+                                                    <OverLay string="Abre el comprobante en otra pestaña">
+                                                        <Button
+                                                            variant="outline-primary"
+                                                            size="sm"
+                                                            className="d-inline-flex align-items-center fw-semibold"
+                                                            onClick={handleProof}
+                                                            disabled={feedback === "loading"}
+                                                        >
+                                                            <i className="bi bi-paperclip" />
+                                                            <span className="d-none d-md-inline ms-1">Ver comprobante</span>
+                                                        </Button>
+                                                    </OverLay>
+                                                </div>
+                                            </div>
+                                        </ConditionalRender>
+                                        <ConditionalRender cond={act.hasDocument === true && viewer.canOpenEmployeeDocuments === true}>
+                                            {/* La ficha del empleado no permite resaltar un documento: se llega a la pestaña Documentos */}
+                                            <Link
+                                                href={`/app/employee?view_type=form&id=${act.idEmployee}&tab=documents`}
+                                                className="small text-success-emphasis fw-semibold"
+                                                onClick={(e) => {
+                                                    // Ctrl/Cmd + clic abre otra pestaña: esta no se queda cargando
+                                                    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+                                                    setFeedbackMsg("Cargando...");
+                                                    setFeedback("loading");
+                                                }}
+                                            >
+                                                <i className="bi bi-folder-check me-1" />
+                                                El PDF quedó en los documentos del empleado
+                                            </Link>
+                                        </ConditionalRender>
+                                        <ConditionalRender cond={act.hasDocument === true && viewer.canOpenEmployeeDocuments !== true}>
                                             <div className="small text-success-emphasis">
                                                 <i className="bi bi-folder-check me-1" />
                                                 El PDF quedó en los documentos del empleado
@@ -377,6 +487,9 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
                             signatures: (act.signatures ?? []).filter((s) => s.required !== false),
                         }}
                         defaults={act.fields}
+                        employees={modal.employees}
+                        witnessExcludedIds={witnessExcludedIds}
+                        initialWitnesses={witnessesFromSignatures(act.signatures)}
                         onClose={() => setModal(null)}
                         onSaved={applyAct}
                     />
@@ -387,7 +500,7 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
                 <ModalBlur onClose={() => setModal(null)}>
                     <ActRefusalModal
                         actId={act.id}
-                        idEmployee={act.idEmployee}
+                        witnessExcludedIds={witnessExcludedIds}
                         employees={modal.employees}
                         onClose={() => setModal(null)}
                         onSaved={applyAct}
@@ -399,8 +512,6 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
                 <ModalBlur onClose={() => setModal(null)}>
                     <ActDeterminationModal
                         actId={act.id}
-                        viewer={viewer}
-                        dohName={dohSlot?.name}
                         onClose={() => setModal(null)}
                         onSaved={applyAct}
                     />
@@ -412,10 +523,10 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
                 <Loading message={feedbackMsg} />
             </ConditionalRender>
             <ConditionalRender cond={feedback === "success"}>
-                <SuccessOverlay message={feedbackMsg} onDone={() => setFeedback(null)} />
+                <SuccessOverlay message={feedbackMsg} onDone={handleFeedbackDone} />
             </ConditionalRender>
             <ConditionalRender cond={feedback === "error"}>
-                <ErrorOverlay message={feedbackMsg} onDone={() => setFeedback(null)} />
+                <ErrorOverlay message={feedbackMsg} onDone={handleFeedbackDone} />
             </ConditionalRender>
         </>
     );

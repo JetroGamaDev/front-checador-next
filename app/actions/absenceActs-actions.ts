@@ -50,6 +50,10 @@ function cleanFields(fields: IAbsenceActFields) {
     };
 }
 
+function cleanWitnesses(witnesses: number[]) {
+    return witnesses.map((w) => Number(w));
+}
+
 function revalidateActs(idAbsence?: number | null) {
     revalidatePath("/app/absenceActs");
     if (idAbsence) revalidatePath("/app/absences");
@@ -91,15 +95,18 @@ export async function getActDraft({ idAbsence }: { idAbsence: number }): Promise
 export async function createAbsenceAct({
     idAbsence,
     fields,
+    witnesses,
 }: {
     idAbsence: number;
     fields: IAbsenceActFields;
+    // Los 4 testigos de asistencia (obligatorios)
+    witnesses: number[];
 }): Promise<ActionResponse<IAbsenceAct>> {
     try {
         const { apiToken, apiUrl } = await storeToken();
         const res = await axios.post(
             `${apiUrl}/absence-act`,
-            { idAbsence: Number(idAbsence), ...cleanFields(fields) },
+            { idAbsence: Number(idAbsence), ...cleanFields(fields), witnesses: cleanWitnesses(witnesses) },
             { headers: { Authorization: `Bearer ${apiToken}` } }
         );
         revalidateActs(idAbsence);
@@ -128,14 +135,18 @@ export async function findAbsenceAct({ id }: { id: number }): Promise<ActionResp
 export async function updateAbsenceAct({
     id,
     fields,
+    witnesses,
 }: {
     id: number;
     fields: IAbsenceActFields;
+    // Si no se mandan, el back conserva los testigos actuales
+    witnesses?: number[];
 }): Promise<ActionResponse<IAbsenceAct>> {
     try {
         const { apiToken, apiUrl } = await storeToken();
         // El back pide todos los campos
-        const res = await axios.put(`${apiUrl}/absence-act/${id}`, cleanFields(fields), {
+        const body = witnesses ? { ...cleanFields(fields), witnesses: cleanWitnesses(witnesses) } : cleanFields(fields);
+        const res = await axios.put(`${apiUrl}/absence-act/${id}`, body, {
             headers: { Authorization: `Bearer ${apiToken}` },
         });
         revalidateActs();
@@ -208,13 +219,14 @@ export async function refuseAbsenceAct({
     witnesses,
 }: {
     id: number;
-    witnesses: number[];
+    // Solo para actas creadas antes de que los testigos se eligieran al crear
+    witnesses?: number[];
 }): Promise<ActionResponse<IAbsenceAct>> {
     try {
         const { apiToken, apiUrl } = await storeToken();
         const res = await axios.put(
             `${apiUrl}/absence-act/${id}/refusal`,
-            { witnesses: witnesses.map((w) => Number(w)) },
+            witnesses ? { witnesses: cleanWitnesses(witnesses) } : {},
             { headers: { Authorization: `Bearer ${apiToken}` } }
         );
         revalidateActs();
@@ -225,33 +237,39 @@ export async function refuseAbsenceAct({
     }
 }
 
+const PROOF_MAX_BYTES = 10 * 1024 * 1024;
+const PROOF_TYPES = ["application/pdf", "image/jpeg", "image/png"];
+
+// formData del cliente: result, proofPresented, signature (data URL) y proof (archivo, opcional)
 export async function determineAbsenceAct({
     id,
-    result,
-    proofPresented,
-    signature,
-    credentials,
+    formData,
 }: {
     id: number;
-    result: TAbsenceActResult;
-    proofPresented: string;
-    signature: string;
-    credentials?: IActCredentials | null;
+    formData: FormData;
 }): Promise<ActionResponse<IAbsenceAct>> {
     try {
-        if (!signature) return { success: false, message: "Dibuja la firma antes de enviarla" };
+        const signature = String(formData.get("signature") ?? "");
+        const result = String(formData.get("result") ?? "") as TAbsenceActResult;
+        const proof = formData.get("proof");
 
-        const { apiToken, apiUrl } = await storeToken();
-        const formData = new FormData();
-        formData.append("img", base64ToBlob(signature, "image/png"), "signature.png");
-        formData.append("result", result);
-        formData.append("proofPresented", String(proofPresented ?? "").trim());
-        if (credentials) {
-            formData.append("idCheck", String(credentials.idCheck ?? "").trim());
-            formData.append("password", String(credentials.password ?? ""));
+        if (!signature) return { success: false, message: "Dibuja la firma antes de enviarla" };
+        if (proof instanceof Blob && proof.size > 0) {
+            if (proof.size > PROOF_MAX_BYTES) return { success: false, message: "El comprobante no puede pesar más de 10 MB" };
+            if (proof.type && !PROOF_TYPES.includes(proof.type)) return { success: false, message: "El comprobante debe ser PDF, JPG o PNG" };
         }
 
-        const res = await axios.put(`${apiUrl}/absence-act/${id}/determination`, formData, {
+        const { apiToken, apiUrl } = await storeToken();
+        // Se arma de nuevo para mandar solo los campos esperados. Sin credenciales: firma quien está en la sesión.
+        const body = new FormData();
+        body.append("img", base64ToBlob(signature, "image/png"), "signature.png");
+        if (proof instanceof Blob && proof.size > 0) {
+            body.append("proof", proof, proof instanceof File ? proof.name : "comprobante");
+        }
+        body.append("result", result);
+        body.append("proofPresented", String(formData.get("proofPresented") ?? "").trim());
+
+        const res = await axios.put(`${apiUrl}/absence-act/${id}/determination`, body, {
             headers: { Authorization: `Bearer ${apiToken}` },
         });
         revalidateActs();
@@ -290,6 +308,44 @@ export async function getAbsenceActPdf({ id }: { id: number }): Promise<ActionRe
         };
     } catch (error) {
         const { message, status } = apiError(error, "No se pudo generar el PDF del acta");
+        return { success: false, message, status };
+    }
+}
+
+// Comprobante anexo de la determinación (PDF o imagen). El cliente lo abre en otra pestaña.
+export async function getAbsenceActProof({
+    id,
+}: {
+    id: number;
+}): Promise<ActionResponse<{ base64: string; fileName: string; mimeType: string }>> {
+    try {
+        const { apiToken, apiUrl } = await storeToken();
+        const res = await axios.get(`${apiUrl}/absence-act/${id}/proof`, {
+            headers: { Authorization: `Bearer ${apiToken}` },
+            responseType: "arraybuffer",
+        });
+
+        const contentType = String(res.headers["content-type"] ?? "");
+        if (contentType.includes("application/json")) {
+            const body = JSON.parse(Buffer.from(res.data).toString("utf8"));
+            return { success: false, message: body?.message || "No se pudo abrir el comprobante" };
+        }
+
+        const disposition = String(res.headers["content-disposition"] ?? "");
+        const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+        const fileName = match ? decodeURIComponent(match[1]) : `comprobante_acta_${id}`;
+
+        return {
+            success: true,
+            message: "",
+            data: {
+                base64: Buffer.from(res.data).toString("base64"),
+                fileName,
+                mimeType: contentType.split(";")[0] || "application/octet-stream",
+            },
+        };
+    } catch (error) {
+        const { message, status } = apiError(error, "No se pudo abrir el comprobante");
         return { success: false, message, status };
     }
 }

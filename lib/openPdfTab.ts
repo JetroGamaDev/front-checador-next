@@ -5,9 +5,10 @@ export function openBlankTab(): Window | null {
     return window.open("", "_blank");
 }
 
-export function showPdfInTab(tab: Window | null, base64: string, fileName: string) {
+// mimeType permite abrir también imágenes (por ejemplo, un comprobante JPG o PNG)
+export function showPdfInTab(tab: Window | null, base64: string, fileName: string, mimeType = "application/pdf") {
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-    const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    const url = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
 
     if (tab) {
         tab.location.href = url;

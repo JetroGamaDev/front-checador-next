@@ -1,20 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { ChangeEvent, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import moment from "moment-timezone";
-import { Alert, Button, Card, Form } from "react-bootstrap";
+import { Button, Card, Form } from "react-bootstrap";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { determineAbsenceAct } from "@/app/actions/absenceActs-actions";
 import { useModals } from "@/context/ModalContext";
-import { formatDateHours } from "@/lib/helpers";
-import { IAbsenceAct, IAbsenceActViewer, TAbsenceActResult } from "@/lib/absenceActs/interface";
+import { IAbsenceAct, TAbsenceActResult } from "@/lib/absenceActs/interface";
 import { SignatureInput } from "../fields";
 import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
-import { ActCredentialsFields } from "./ActShared";
+import { formatFileSize } from "./ActShared";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -22,21 +21,20 @@ type TInputs = {
     result: TAbsenceActResult | "";
     proofPresented: string;
     signature: string;
-    idCheck: string;
-    password: string;
 };
 
-// Determinación del gerente de DOH (acta EN_AUDIENCIA). Al guardarla el acta queda CONCLUIDA.
+const PROOF_MAX_BYTES = 10 * 1024 * 1024;
+const PROOF_TYPES = ["application/pdf", "image/jpeg", "image/png"];
+const PROOF_EXTENSIONS = /\.(pdf|jpe?g|png)$/i;
+
+// Determinación de DOH (acta EN_AUDIENCIA). Firma quien está en la sesión, sin credenciales.
+// Al guardarla el acta queda CONCLUIDA.
 export default function ActDeterminationModal({
     actId,
-    viewer,
-    dohName,
     onClose,
     onSaved,
 }: {
     actId: number;
-    viewer: IAbsenceActViewer;
-    dohName?: string | null;
     onClose: () => void;
     onSaved: (act: IAbsenceAct | undefined) => void;
 }) {
@@ -47,32 +45,75 @@ export default function ActDeterminationModal({
     const [savedAct, setSavedAct] = useState<IAbsenceAct | undefined>(undefined);
     const [conflict, setConflict] = useState(false);
 
-    const needsCredentials = viewer.determineNeedsCredentials === true;
-
-    // "Injustificada" se habilita hasta que termina el plazo del trabajador
-    const availableAt = viewer.injustifiedAvailableAt ? moment.utc(viewer.injustifiedAvailableAt) : null;
-    const injustifiedLocked = !!availableAt && availableAt.isValid() && moment.utc().isBefore(availableAt);
+    // Anexo: comprobante (fuera de react-hook-form porque es un File)
+    const fileRef = useRef<HTMLInputElement>(null);
+    const [proof, setProof] = useState<File | null>(null);
+    const [proofError, setProofError] = useState("");
+    const [proofPreview, setProofPreview] = useState<string | null>(null);
 
     const {
         register,
         control,
         handleSubmit,
         watch,
-        setValue,
         formState: { errors },
     } = useForm<TInputs>({
-        defaultValues: { result: "", proofPresented: "", signature: "", idCheck: "", password: "" },
+        defaultValues: { result: "", proofPresented: "", signature: "" },
     });
 
     const result = watch("result");
+    const justified = result === "JUSTIFICADA";
+
+    // Vista previa solo para imágenes
+    useEffect(() => {
+        if (!proof || !proof.type.startsWith("image/")) {
+            setProofPreview(null);
+            return;
+        }
+        const url = URL.createObjectURL(proof);
+        setProofPreview(url);
+        return () => URL.revokeObjectURL(url);
+    }, [proof]);
+
+    // Al cambiar a Injustificada el anexo deja de ser obligatorio
+    useEffect(() => {
+        if (!justified) setProofError("");
+    }, [justified]);
+
+    const handleProofChange = (e: ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0] ?? null;
+        if (!file) return;
+
+        if (!PROOF_TYPES.includes(file.type) && !PROOF_EXTENSIONS.test(file.name)) {
+            setProofError("El comprobante debe ser PDF, JPG o PNG");
+            e.target.value = "";
+            return;
+        }
+        if (file.size > PROOF_MAX_BYTES) {
+            setProofError("El comprobante no puede pesar más de 10 MB");
+            e.target.value = "";
+            return;
+        }
+        setProofError("");
+        setProof(file);
+    };
+
+    const handleRemoveProof = () => {
+        setProof(null);
+        setProofError("");
+        if (fileRef.current) fileRef.current.value = "";
+    };
 
     const onSubmit: SubmitHandler<TInputs> = (data) => {
+        if (data.result === "JUSTIFICADA" && !proof) {
+            setProofError("Adjunta el comprobante que presentó el trabajador");
+            return;
+        }
         if (!data.signature) {
             setFeedbackMsg("Dibuja la firma antes de enviarla");
             setFeedback("error");
             return;
         }
-        if (data.result === "INJUSTIFICADA" && injustifiedLocked) return;
 
         const label = data.result === "JUSTIFICADA" ? "justificada" : "injustificada";
 
@@ -81,24 +122,24 @@ export default function ActDeterminationModal({
                 setFeedback("loading");
                 setFeedbackMsg("Guardando determinación...");
 
-                const res = await determineAbsenceAct({
-                    id: actId,
-                    result: data.result as TAbsenceActResult,
-                    proofPresented: data.proofPresented,
-                    signature: data.signature,
-                    credentials: needsCredentials ? { idCheck: data.idCheck, password: data.password } : null,
-                });
+                const formData = new FormData();
+                formData.append("result", data.result);
+                formData.append("proofPresented", data.proofPresented);
+                formData.append("signature", data.signature);
+                if (proof) formData.append("proof", proof, proof.name);
+
+                const res = await determineAbsenceAct({ id: actId, formData });
 
                 if (!res.success) {
-                    // Sin conservar la contraseña después de un intento
-                    if (needsCredentials) setValue("password", "");
-                    setConflict(res.status === 403 || res.status === 409);
+                    // 409 por falta de comprobante o de texto: se corrige en el mismo modal.
+                    // Otro 403/409 (el acta cambió): al cerrar el aviso se recarga.
+                    const missingProof = res.status === 409 && /comprobante/i.test(res.message ?? "");
+                    setConflict(!missingProof && (res.status === 403 || res.status === 409));
                     setFeedbackMsg(res.message || "No se pudo guardar la determinación");
                     setFeedback("error");
                     return;
                 }
 
-                setValue("password", "");
                 setSavedAct(res.data);
                 setFeedbackMsg(res.message || "Determinación guardada correctamente");
                 setFeedback("success");
@@ -137,20 +178,11 @@ export default function ActDeterminationModal({
                                 id="act-result-unjustified"
                                 value="INJUSTIFICADA"
                                 label="Injustificada"
-                                disabled={injustifiedLocked}
                                 isInvalid={!!errors.result}
                                 {...register("result", { required: "Escoge el resultado" })}
                             />
                             <ConditionalRender cond={!!errors.result}>
                                 <div className="invalid-feedback d-block">{errors.result?.message}</div>
-                            </ConditionalRender>
-
-                            <ConditionalRender cond={injustifiedLocked}>
-                                <Alert variant="none" className="py-2 mt-2 mb-0 small fw-semibold bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                                    <i className="bi bi-hourglass-split me-2" />
-                                    {viewer.determinationProblemInjustified ||
-                                        `"Injustificada" se habilita el ${formatDateHours(viewer.injustifiedAvailableAt ?? undefined)}.`}
-                                </Alert>
                             </ConditionalRender>
                         </Form.Group>
 
@@ -159,7 +191,7 @@ export default function ActDeterminationModal({
                             <Form.Control
                                 type="text"
                                 isInvalid={!!errors.proofPresented}
-                                placeholder={result === "JUSTIFICADA" ? "Ej. Incapacidad del IMSS" : "Opcional"}
+                                placeholder={justified ? "Ej. Incapacidad del IMSS" : "Opcional"}
                                 {...register("proofPresented", {
                                     validate: (v, form) =>
                                         form.result !== "JUSTIFICADA" ||
@@ -170,31 +202,71 @@ export default function ActDeterminationModal({
                             <Form.Control.Feedback type="invalid">{errors.proofPresented?.message}</Form.Control.Feedback>
                         </Form.Group>
 
-                        <ConditionalRender cond={needsCredentials}>
-                            <Card className="border rounded-4 mb-3">
-                                <Card.Body>
-                                    <h6 className="fw-bold mb-2">Credenciales del gerente de DOH</h6>
-                                    <ActCredentialsFields
-                                        register={register}
-                                        errors={errors}
-                                        who={dohName ? dohName.toUpperCase() : "el gerente de DOH"}
-                                    />
-                                </Card.Body>
-                            </Card>
-                        </ConditionalRender>
+                        <Form.Group className="mb-3">
+                            <Form.Label className="fw-semibold">
+                                Anexo: comprobante{" "}
+                                <span className="text-muted fw-normal small">{justified ? "(obligatorio)" : "(opcional)"}</span>
+                            </Form.Label>
 
-                        <Form.Label className="fw-semibold">Firma del gerente de DOH</Form.Label>
+                            <ConditionalRender cond={!proof}>
+                                <Form.Control
+                                    ref={fileRef}
+                                    type="file"
+                                    accept=".pdf,.jpg,.jpeg,.png"
+                                    isInvalid={!!proofError}
+                                    onChange={handleProofChange}
+                                    disabled={feedback === "loading"}
+                                />
+                            </ConditionalRender>
+
+                            <ConditionalRender cond={!!proof}>
+                                <div className={`border rounded-3 p-2 d-flex align-items-center gap-2 ${proofError ? "border-danger" : ""}`}>
+                                    <ConditionalRender cond={!!proofPreview}>
+                                        <div className="bg-white rounded-2 border flex-shrink-0 d-flex align-items-center justify-content-center" style={{ width: 64, height: 64 }}>
+                                            <Image
+                                                unoptimized
+                                                src={proofPreview ?? "/image/avatar_default.svg"}
+                                                alt="Vista previa del comprobante"
+                                                width={64}
+                                                height={64}
+                                                style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                                            />
+                                        </div>
+                                    </ConditionalRender>
+                                    <ConditionalRender cond={!proofPreview}>
+                                        <i className="bi bi-file-earmark-pdf text-danger flex-shrink-0" style={{ fontSize: "2rem" }} />
+                                    </ConditionalRender>
+                                    <div className="flex-grow-1 min-w-0">
+                                        <div className="fw-semibold text-break small">{proof?.name}</div>
+                                        <div className="text-muted small">{formatFileSize(proof?.size)}</div>
+                                    </div>
+                                    <Button
+                                        variant="outline-danger"
+                                        size="sm"
+                                        onClick={handleRemoveProof}
+                                        disabled={feedback === "loading"}
+                                        className="d-inline-flex align-items-center flex-shrink-0"
+                                    >
+                                        <i className="bi bi-x-lg" />
+                                        <span className="d-none d-md-inline ms-1">Quitar</span>
+                                    </Button>
+                                </div>
+                            </ConditionalRender>
+
+                            <ConditionalRender cond={!!proofError}>
+                                <div className="invalid-feedback d-block">{proofError}</div>
+                            </ConditionalRender>
+                            <Form.Text className="text-muted">PDF, JPG o PNG de máximo 10 MB. Se anexa al final del PDF del acta.</Form.Text>
+                        </Form.Group>
+
+                        <Form.Label className="fw-semibold">Firma de DOH</Form.Label>
                         <SignatureInput control={control} name="signature" register={register} />
 
                         <div className="d-flex justify-content-end gap-2 mt-4">
                             <Button variant="secondary" onClick={onClose} disabled={feedback === "loading"}>
                                 Cancelar
                             </Button>
-                            <Button
-                                type="submit"
-                                variant="success"
-                                disabled={feedback === "loading" || (result === "INJUSTIFICADA" && injustifiedLocked)}
-                            >
+                            <Button type="submit" variant="success" disabled={feedback === "loading"}>
                                 Guardar determinación
                             </Button>
                         </div>

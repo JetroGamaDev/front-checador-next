@@ -1,26 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Card, Col, Form, Row } from "react-bootstrap";
-import { SubmitHandler, useForm } from "react-hook-form";
+import { SubmitHandler, useForm, UseFormRegister } from "react-hook-form";
 import { createAbsenceAct, updateAbsenceAct } from "@/app/actions/absenceActs-actions";
 import { useModals } from "@/context/ModalContext";
 import { formatCreatedAt } from "@/lib/helpers";
+import { Employee } from "@/lib/definitions";
 import { IAbsenceAct, IAbsenceActFields } from "@/lib/absenceActs/interface";
 import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
 import { ActFieldsForm, actFieldsDefaults } from "./ActShared";
+import ActWitnessesFields, {
+    buildWitnessOptions,
+    emptyWitnesses,
+    TWitnessInputs,
+    witnessesComplete,
+    witnessIds,
+    witnessRules,
+} from "./ActWitnessesFields";
 
 type FeedbackState = "loading" | "success" | "error" | null;
+
+type TInputs = IAbsenceActFields & TWitnessInputs;
 
 export type ActFormInfo = {
     employeeName?: string | null;
     employeePosition?: string | null;
     absenceDate?: string | null;
-    signatures?: { key: string; label: string; name?: string | null; position?: string | null }[];
+    signatures?: { key: string; label: string; idSignatory?: number | null; name?: string | null; position?: string | null }[];
 };
 
 // "Generar acta" (desde el detalle de la falta) y "Editar acta" (antes de la primera firma).
@@ -32,6 +43,9 @@ export default function ActFormModal({
     info,
     defaults,
     problem,
+    employees,
+    witnessExcludedIds,
+    initialWitnesses,
     onClose,
     onSaved,
 }: {
@@ -41,6 +55,11 @@ export default function ActFormModal({
     info: ActFormInfo;
     defaults?: Partial<IAbsenceActFields> | null;
     problem?: string | null;
+    // Para el buscador de testigos
+    employees: Employee[];
+    witnessExcludedIds: number[];
+    // Al editar: los testigos de las casillas WITNESS_*
+    initialWitnesses?: TWitnessInputs;
     onClose: () => void;
     onSaved?: (act: IAbsenceAct | undefined) => void;
 }) {
@@ -54,16 +73,43 @@ export default function ActFormModal({
 
     const {
         register,
+        control,
         handleSubmit,
         watch,
+        getValues,
         formState: { errors },
-    } = useForm<IAbsenceActFields>({ defaultValues: actFieldsDefaults(defaults) });
+    } = useForm<TInputs>({ defaultValues: { ...actFieldsDefaults(defaults), ...(initialWitnesses ?? emptyWitnesses) } });
 
     const declined = watch("workerDeclinedStatement") === true;
     const blocked = !!problem;
 
-    const onSubmit: SubmitHandler<IAbsenceActFields> = (data) => {
-        if (blocked) return;
+    const witnessValues = {
+        witness1: watch("witness1"),
+        witness2: watch("witness2"),
+        witness3: watch("witness3"),
+        witness4: watch("witness4"),
+    };
+    const witnessesReady = witnessesComplete(witnessValues);
+
+    // Trabajador, líder y DOH firman aparte; los testigos se escogen abajo
+    const mainSignatures = (info.signatures ?? []).filter((s) => !s.key.startsWith("WITNESS_"));
+    const witnessOptions = useMemo(
+        () =>
+            buildWitnessOptions(
+                employees,
+                witnessExcludedIds,
+                (info.signatures ?? [])
+                    .filter((s) => s.key.startsWith("WITNESS_") && s.idSignatory)
+                    .map((s) => ({ id: Number(s.idSignatory), name: s.name, position: s.position }))
+            ),
+        [employees, witnessExcludedIds, info.signatures]
+    );
+
+    const onSubmit: SubmitHandler<TInputs> = (data) => {
+        if (blocked || !witnessesComplete(data)) return;
+
+        const { witness1, witness2, witness3, witness4, ...fields } = data;
+        const witnesses = witnessIds({ witness1, witness2, witness3, witness4 });
 
         const question = mode === "create" ? "¿Seguro que quieres crear el acta de inasistencia?" : "¿Seguro que quieres guardar los cambios del acta?";
 
@@ -74,8 +120,8 @@ export default function ActFormModal({
 
                 const res =
                     mode === "create"
-                        ? await createAbsenceAct({ idAbsence: Number(idAbsence), fields: data })
-                        : await updateAbsenceAct({ id: Number(actId), fields: data });
+                        ? await createAbsenceAct({ idAbsence: Number(idAbsence), fields, witnesses })
+                        : await updateAbsenceAct({ id: Number(actId), fields, witnesses });
 
                 if (!res.success) {
                     setConflict(mode === "edit" && res.status === 409);
@@ -129,7 +175,7 @@ export default function ActFormModal({
                         {mode === "create" ? "Generar acta de inasistencia" : "Editar acta de inasistencia"}
                     </h5>
                     <p className="text-muted small mb-3">
-                        El gerente de DOH y el líder directo los asigna el sistema.
+                        El líder directo y DOH los asigna el sistema. Los 4 testigos de asistencia los escoges tú.
                     </p>
 
                     <ConditionalRender cond={blocked}>
@@ -156,11 +202,11 @@ export default function ActFormModal({
                                 </Col>
                             </Row>
 
-                            <ConditionalRender cond={(info.signatures ?? []).length > 0}>
+                            <ConditionalRender cond={mainSignatures.length > 0}>
                                 <div className="border-top mt-3 pt-3">
                                     <div className="text-muted small mb-2">Firmantes</div>
                                     <div className="d-flex flex-column gap-1">
-                                        {(info.signatures ?? []).map((s) => (
+                                        {mainSignatures.map((s) => (
                                             <div key={s.key} className="d-flex flex-wrap justify-content-between gap-2 small">
                                                 <span className="fw-semibold">{s.label}</span>
                                                 <span className="text-uppercase text-end text-break">
@@ -176,16 +222,46 @@ export default function ActFormModal({
                     </Card>
 
                     <Form onSubmit={handleSubmit(onSubmit)} noValidate>
-                        <ActFieldsForm register={register} errors={errors} declined={declined} disabled={blocked} />
+                        {/* El formulario también trae los testigos; ActFieldsForm solo usa los campos del acta */}
+                        <ActFieldsForm
+                            register={register as unknown as UseFormRegister<IAbsenceActFields>}
+                            errors={errors}
+                            declined={declined}
+                            disabled={blocked}
+                        />
 
-                        <div className="d-flex justify-content-end gap-2 mt-4">
+                        <Card className="border rounded-4 mt-3">
+                            <Card.Body>
+                                <h6 className="fw-bold mb-1">
+                                    <i className="bi bi-people me-2 text-primary" />
+                                    Testigos de asistencia <span className="text-danger">*</span>
+                                </h6>
+                                <p className="text-muted small mb-3">
+                                    Escoge a 4 empleados distintos. Firman el acta junto con el trabajador, el líder y DOH.
+                                </p>
+                                <ActWitnessesFields
+                                    control={control}
+                                    registerField={(field) => register(field, witnessRules(field, () => getValues()))}
+                                    errors={errors}
+                                    values={witnessValues}
+                                    options={witnessOptions}
+                                    disabled={blocked}
+                                />
+                            </Card.Body>
+                        </Card>
+
+                        <ConditionalRender cond={!blocked && !witnessesReady}>
+                            <div className="small text-muted text-end mt-3">Escoge a los 4 testigos para continuar.</div>
+                        </ConditionalRender>
+
+                        <div className="d-flex justify-content-end gap-2 mt-2">
                             <Button variant="secondary" onClick={onClose} disabled={feedback === "loading"}>
                                 Cancelar
                             </Button>
                             <Button
                                 type="submit"
                                 variant={mode === "create" ? "success" : "info"}
-                                disabled={blocked || feedback === "loading"}
+                                disabled={blocked || !witnessesReady || feedback === "loading"}
                             >
                                 <i className={`bi ${mode === "create" ? "bi-plus-lg" : "bi-pencil"} me-2`} />
                                 {mode === "create" ? "Crear" : "Actualizar acta"}
