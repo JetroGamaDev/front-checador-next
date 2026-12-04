@@ -302,6 +302,8 @@ export interface IEmployeeDocument {
   uploadedBy?: { idEmployee: number | null; email: string } | null;
   // Archivo de antes de un reingreso
   previousPeriod?: boolean;
+  // Generado por el sistema (ej. acta de inasistencia): solo se puede visualizar
+  readonly?: boolean;
 }
 
 

@@ -9,6 +9,7 @@ import ConfigSystemUpdateComp from "@/components/configSystem/formUpdate";
 import ConditionalRender from "@/components/ConditionalRender";
 import Loading from "@/components/LoadingSpinner";
 import ConfigError from "./ConfigError";
+import DocumentLogosSection from "./DocumentLogosSection";
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
@@ -96,6 +97,7 @@ export default function ConfigSystem() {
       ) : config ? (
         <div className="container py-3">
           {mode === "view" ? (
+            <>
             <ConfigSystemView
               data={config}
               isLoading={isEditLoading}
@@ -109,6 +111,9 @@ export default function ConfigSystem() {
                 }
               }}
             />
+            {/* Logos de los PDF: bloque aparte, no se guarda con el formulario de Configuración */}
+            <DocumentLogosSection />
+            </>
           ) : (
             <ConfigSystemUpdateComp
               initialData={config}

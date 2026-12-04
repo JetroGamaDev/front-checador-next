@@ -613,27 +613,30 @@ export default function PermissionsTableClient({
                                     Ver
                                   </a>
 
-                                  <ConditionalRender cond={!isOwnIncidenceDeleteLocked(authSession?.user, row)}>
-                                      <a
-                                        className={row.delete?.delete === true ? "btn btn-sm btn-outline-danger" : "btn btn-sm btn-danger"}
-                                        onClick={() => handleDelete(row.id, row.delete?.reaseonDelete ?? "", row.delete?.delete ?? false)}
-                                      >
-                                        {row.delete?.delete === true ? "Ver motivo" : "Eliminar"}
-                                      </a>
-                                  </ConditionalRender>
-                                  {/* Aprobada y propia: ya no la elimina el empleado */}
-                                  <ConditionalRender cond={isOwnIncidenceDeleteLocked(authSession?.user, row) && row.leaderApproval === "APPROVED"}>
-                                      <OverlayTrigger
-                                        placement="top"
-                                        overlay={<Tooltip id={`doh-tooltip-${row.id}`}>Para cancelarla acude a DOH</Tooltip>}
-                                      >
-                                        <i
-                                          className="bi bi-info-circle-fill text-info fs-5"
-                                          style={{ cursor: "help" }}
-                                          aria-label="Para cancelarla acude a DOH"
-                                        />
-                                      </OverlayTrigger>
-                                  </ConditionalRender>
+                                  {/* Segundo espacio de ancho fijo (aunque quede vacío) para que "Ver" quede alineado en todas las filas */}
+                                  <div className="d-flex align-items-center justify-content-start" style={{ width: 92 }}>
+                                    <ConditionalRender cond={!isOwnIncidenceDeleteLocked(authSession?.user, row)}>
+                                        <a
+                                          className={row.delete?.delete === true ? "btn btn-sm btn-outline-danger" : "btn btn-sm btn-danger"}
+                                          onClick={() => handleDelete(row.id, row.delete?.reaseonDelete ?? "", row.delete?.delete ?? false)}
+                                        >
+                                          {row.delete?.delete === true ? "Ver motivo" : "Eliminar"}
+                                        </a>
+                                    </ConditionalRender>
+                                    {/* Aprobada y propia: ya no la elimina el empleado */}
+                                    <ConditionalRender cond={isOwnIncidenceDeleteLocked(authSession?.user, row) && row.leaderApproval === "APPROVED"}>
+                                        <OverlayTrigger
+                                          placement="top"
+                                          overlay={<Tooltip id={`doh-tooltip-${row.id}`}>Para cancelarla acude a DOH</Tooltip>}
+                                        >
+                                          <i
+                                            className="bi bi-info-circle-fill text-info fs-5"
+                                            style={{ cursor: "help" }}
+                                            aria-label="Para cancelarla acude a DOH"
+                                          />
+                                        </OverlayTrigger>
+                                    </ConditionalRender>
+                                  </div>
                                 </div>
                               </td>
                             </tr>

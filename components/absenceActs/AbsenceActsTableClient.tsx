@@ -1,0 +1,325 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Card, Col, Container, Form, InputGroup, Nav, Pagination, Row } from "react-bootstrap";
+import { formatCreatedAt, formatDateMx } from "@/lib/helpers";
+import { IAbsenceActRow, TAbsenceActScope } from "@/lib/absenceActs/interface";
+import ConditionalRender from "../ConditionalRender";
+import Loading from "../LoadingSpinner";
+import OverLay from "../templates/OverLay";
+import ListView from "../templates/ListView";
+import GenericSearchInput from "../employee/GenericSearchInput";
+import { ACT_STATUS_OPTIONS, ActResultBadge, ActStatusBadge } from "./ActShared";
+
+type FeedbackState = "loading" | null;
+
+const SCOPES: { value: TAbsenceActScope; label: string; icon: string }[] = [
+    { value: "pending", label: "Por firmar", icon: "bi-pen" },
+    { value: "involved", label: "Donde participo", icon: "bi-people" },
+    { value: "created", label: "Creadas por mí", icon: "bi-person-check" },
+    { value: "all", label: "Todas", icon: "bi-collection" },
+];
+
+const MAX_VISIBLE = 5;
+
+export default function AbsenceActsTableClient({
+    rows,
+    total,
+    page,
+    limit,
+    scope,
+    search = "",
+    status = "",
+    canSeeAll,
+    errorMessage = "",
+}: {
+    rows: IAbsenceActRow[];
+    total: number;
+    page: number;
+    limit: number;
+    scope: TAbsenceActScope;
+    search?: string;
+    status?: string;
+    // "Todas" se oculta si el back responde 400 por permiso
+    canSeeAll: boolean;
+    errorMessage?: string;
+}) {
+    const router = useRouter();
+    const sp = useSearchParams();
+    const searchParamsString = sp.toString();
+    const currentSearch = sp.get("search") ?? "";
+    const [feedback, setFeedback] = useState<FeedbackState>(null);
+    const [feedbackMsg, setFeedbackMsg] = useState("");
+
+    const totalPages = Math.max(Math.ceil(total / limit), 1);
+    const scopes = SCOPES.filter((s) => s.value !== "all" || canSeeAll);
+    const filtered = !!search || !!status;
+
+    useEffect(() => {
+        setFeedback(null);
+        setFeedbackMsg("");
+    }, [searchParamsString]);
+
+    const visiblePages = useMemo(() => {
+        if (totalPages <= MAX_VISIBLE) return Array.from({ length: totalPages }, (_, i) => i + 1);
+        let start = Math.max(1, page - Math.floor(MAX_VISIBLE / 2));
+        let end = start + MAX_VISIBLE - 1;
+        if (end > totalPages) {
+            end = totalPages;
+            start = end - MAX_VISIBLE + 1;
+        }
+        return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+    }, [page, totalPages]);
+
+    const pushParams = useCallback(
+        (changes: Record<string, string>, message = "Cargando...") => {
+            const params = new URLSearchParams(searchParamsString);
+            params.set("view_type", "list");
+            params.set("id", "null");
+            params.set("limit", String(limit));
+            Object.entries(changes).forEach(([key, value]) => {
+                if (value) params.set(key, value);
+                else params.delete(key);
+            });
+            setFeedback("loading");
+            setFeedbackMsg(message);
+            router.push(`/app/absenceActs?${params.toString()}`);
+        },
+        [searchParamsString, limit, router]
+    );
+
+    const handleSearch = useCallback(
+        (value: string) => {
+            if (value === currentSearch) return;
+            pushParams({ search: value, page: "1" }, "Buscando...");
+        },
+        [currentSearch, pushParams]
+    );
+
+    const openAct = (id: number) => {
+        setFeedback("loading");
+        setFeedbackMsg("Abriendo acta...");
+        router.push(`/app/absenceActs?view_type=form&id=${id}`);
+    };
+
+    const signedCount = (row: IAbsenceActRow) => (row.signatures ?? []).filter((s) => s.signed).length;
+
+    return (
+        <>
+            <ConditionalRender cond={feedback === "loading"}>
+                <Loading message={feedbackMsg} />
+            </ConditionalRender>
+
+            <Container className="py-3" style={{ maxWidth: "1600px" }}>
+                <div className="d-flex justify-content-between align-items-center mb-4 mt-4">
+                    <div>
+                        <h1 className="mb-0">Actas de inasistencia</h1>
+                        <span className="text-muted">
+                            {total} registro{total !== 1 ? "s" : ""}
+                        </span>
+                    </div>
+                </div>
+
+                <Card className="rounded-4 shadow-sm">
+                    <Card.Body className="p-3 p-md-5">
+                        <Nav variant="pills" className="mb-4 gap-2 flex-wrap" activeKey={scope}>
+                            {scopes.map((s) => (
+                                <Nav.Item key={s.value}>
+                                    <Nav.Link
+                                        eventKey={s.value}
+                                        role="tab"
+                                        className="fw-semibold border"
+                                        onClick={() => {
+                                            if (s.value !== scope) pushParams({ scope: s.value, page: "1" });
+                                        }}
+                                    >
+                                        <i className={`bi ${s.icon} me-2`} />
+                                        {s.label}
+                                    </Nav.Link>
+                                </Nav.Item>
+                            ))}
+                        </Nav>
+
+                        <Row className="mb-4 g-3">
+                            <Col xs={12} md={7}>
+                                <Card className="border rounded-4 h-100">
+                                    <Card.Body className="p-3">
+                                        <div className="d-flex align-items-center gap-2 mb-3">
+                                            <i className="bi bi-person text-primary" />
+                                            <span className="fw-semibold small">Filtrar por empleado</span>
+                                        </div>
+                                        <InputGroup>
+                                            <InputGroup.Text className="bg-body-tertiary text-body-secondary">
+                                                <i className="bi bi-search" />
+                                            </InputGroup.Text>
+                                            <GenericSearchInput
+                                                initialValue={search}
+                                                onSearch={handleSearch}
+                                                placeholder="Buscar por nombre o apellido..."
+                                            />
+                                        </InputGroup>
+                                    </Card.Body>
+                                </Card>
+                            </Col>
+                            <Col xs={12} md={5}>
+                                <Card className="border rounded-4 h-100">
+                                    <Card.Body className="p-3">
+                                        <div className="d-flex align-items-center gap-2 mb-3">
+                                            <i className="bi bi-funnel text-primary" />
+                                            <span className="fw-semibold small">Filtrar por estatus</span>
+                                        </div>
+                                        <Form.Select
+                                            className="shadow-sm border-1 border-secondary"
+                                            value={status}
+                                            onChange={(e) => pushParams({ status: e.target.value, page: "1" })}
+                                        >
+                                            <option value="">Todos los estatus</option>
+                                            {ACT_STATUS_OPTIONS.map((o) => (
+                                                <option key={o.value} value={o.value}>
+                                                    {o.label}
+                                                </option>
+                                            ))}
+                                        </Form.Select>
+                                    </Card.Body>
+                                </Card>
+                            </Col>
+                        </Row>
+
+                        <ListView>
+                            <ListView.Body>
+                                <div className="table-responsive rounded-3 border overflow-auto">
+                                    <table className="table table-hover align-middle mb-0">
+                                        <thead className="table-dark border-secondary">
+                                            <tr>
+                                                <th className="fw-bold">Empleado</th>
+                                                <th className="fw-bold text-center">Día de la falta</th>
+                                                <th className="fw-bold text-center">Estatus</th>
+                                                <th className="fw-bold text-center">Firmas</th>
+                                                <th className="fw-bold text-center">Determinación</th>
+                                                <th className="fw-bold">Creada por</th>
+                                                <th className="fw-bold text-center">Acciones</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <ConditionalRender cond={rows.length === 0}>
+                                                <tr>
+                                                    <td colSpan={7} className="text-center py-5 text-muted">
+                                                        <i
+                                                            className={`bi ${errorMessage ? "bi-exclamation-circle" : filtered ? "bi-clipboard-x" : "bi-inbox"} d-block mb-2`}
+                                                            style={{ fontSize: "2.5rem" }}
+                                                        />
+                                                        <span className="fw-semibold">
+                                                            {errorMessage ||
+                                                                (filtered
+                                                                    ? "No se encontraron actas con los filtros aplicados"
+                                                                    : scope === "pending"
+                                                                        ? "No tienes actas pendientes de firma"
+                                                                        : "No hay actas en esta pestaña")}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            </ConditionalRender>
+
+                                            {rows.map((row) => (
+                                                <tr
+                                                    key={row.id}
+                                                    role="button"
+                                                    className={row.waitingForMe ? "table-warning" : ""}
+                                                    onClick={() => openAct(row.id)}
+                                                >
+                                                    <td>
+                                                        <div className="fw-semibold text-uppercase">{row.employeeName || "—"}</div>
+                                                        <div className="small text-muted text-uppercase">{row.employeePosition || ""}</div>
+                                                        <ConditionalRender cond={row.waitingForMe === true}>
+                                                            <span className="badge rounded-pill px-2 py-1 mt-1 fw-semibold bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                                                                <i className="bi bi-pen me-1" />
+                                                                Espera tu firma
+                                                            </span>
+                                                        </ConditionalRender>
+                                                    </td>
+                                                    <td className="text-center">{formatCreatedAt(row.absenceDate ?? undefined)}</td>
+                                                    <td className="text-center">
+                                                        <ActStatusBadge status={row.status} />
+                                                    </td>
+                                                    <td className="text-center">
+                                                        <OverLay
+                                                            placement="top"
+                                                            string={
+                                                                (row.signatures ?? [])
+                                                                    .map((s) => `${s.label}: ${s.signed ? "firmado" : "pendiente"}`)
+                                                                    .join(" · ") || "Sin firmas"
+                                                            }
+                                                        >
+                                                            <span className="badge rounded-pill px-3 py-2 fw-semibold bg-info-subtle text-info-emphasis border border-info-subtle">
+                                                                {signedCount(row)} de {(row.signatures ?? []).length}
+                                                            </span>
+                                                        </OverLay>
+                                                    </td>
+                                                    <td className="text-center">
+                                                        <ActResultBadge result={row.determination?.result} />
+                                                    </td>
+                                                    <td>
+                                                        <div className="text-uppercase small fw-semibold">{row.createdBy?.name || "—"}</div>
+                                                        <div className="small text-muted">{formatDateMx(row.createdAt ?? undefined)}</div>
+                                                    </td>
+                                                    <td className="text-center">
+                                                        <a
+                                                            href={`/app/absenceActs?view_type=form&id=${row.id}`}
+                                                            className="btn btn-sm btn-outline-info"
+                                                            onClick={(e) => {
+                                                                e.preventDefault();
+                                                                e.stopPropagation();
+                                                                openAct(row.id);
+                                                            }}
+                                                        >
+                                                            Ver
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div className="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-2">
+                                    <small className="text-muted">
+                                        Página {page} de {totalPages}
+                                    </small>
+
+                                    <ConditionalRender cond={totalPages > 1}>
+                                        <Pagination size="sm" className="m-0">
+                                            <Pagination.Prev disabled={page <= 1} onClick={() => pushParams({ page: String(page - 1) })}>
+                                                Anterior
+                                            </Pagination.Prev>
+                                            <ConditionalRender cond={visiblePages[0] > 1}>
+                                                <Pagination.Item onClick={() => pushParams({ page: "1" })}>1</Pagination.Item>
+                                                <ConditionalRender cond={visiblePages[0] > 2}>
+                                                    <Pagination.Ellipsis disabled />
+                                                </ConditionalRender>
+                                            </ConditionalRender>
+                                            {visiblePages.map((num) => (
+                                                <Pagination.Item key={num} active={num === page} onClick={() => pushParams({ page: String(num) })}>
+                                                    {num}
+                                                </Pagination.Item>
+                                            ))}
+                                            <ConditionalRender cond={visiblePages[visiblePages.length - 1] < totalPages}>
+                                                <ConditionalRender cond={visiblePages[visiblePages.length - 1] < totalPages - 1}>
+                                                    <Pagination.Ellipsis disabled />
+                                                </ConditionalRender>
+                                                <Pagination.Item onClick={() => pushParams({ page: String(totalPages) })}>{totalPages}</Pagination.Item>
+                                            </ConditionalRender>
+                                            <Pagination.Next disabled={page >= totalPages} onClick={() => pushParams({ page: String(page + 1) })}>
+                                                Siguiente
+                                            </Pagination.Next>
+                                        </Pagination>
+                                    </ConditionalRender>
+                                </div>
+                            </ListView.Body>
+                        </ListView>
+                    </Card.Body>
+                </Card>
+            </Container>
+        </>
+    );
+}

@@ -1,0 +1,132 @@
+// Acta de inasistencia laboral (faltas injustificadas). Los textos y los firmantes los arma el back.
+
+export type TAbsenceActStatus = "PENDIENTE_FIRMAS" | "EN_AUDIENCIA" | "CONCLUIDA" | "CANCELADA";
+
+// EMPLOYEE, LEADER, DOH y, si el trabajador se niega a firmar, WITNESS_1..4
+export type TAbsenceActSlotKey = string;
+
+export type TAbsenceActResult = "JUSTIFICADA" | "INJUSTIFICADA";
+
+export type TAbsenceActScope = "pending" | "involved" | "created" | "all";
+
+// Campos que se capturan al crear o editar el acta
+export interface IAbsenceActFields {
+    workplace: string;
+    schedule: string;
+    noticeText: string;
+    workerStatement: string;
+    workerDeclinedStatement: boolean;
+}
+
+// GET /absence-act/by-absence/:idAbsence
+export interface IAbsenceActByAbsence {
+    act: { id: number; status: TAbsenceActStatus } | null;
+    canCreate: boolean;
+}
+
+// GET /absence-act/draft/:idAbsence
+export interface IAbsenceActDraft {
+    employeeName?: string | null;
+    employeePosition?: string | null;
+    absenceDate?: string | null;
+    fields?: Partial<IAbsenceActFields> | null;
+    signatures?: { key: TAbsenceActSlotKey; label: string; name?: string | null; position?: string | null }[];
+    problem?: string | null;
+}
+
+export interface IAbsenceActSignature {
+    id?: number;
+    key: TAbsenceActSlotKey;
+    label: string;
+    idSignatory?: number | null;
+    name?: string | null;
+    position?: string | null;
+    signed: boolean;
+    dateSigner?: string | null;
+    withCredentials?: boolean | null;
+    required?: boolean | null;
+}
+
+export interface IAbsenceActDetermination {
+    result: TAbsenceActResult;
+    proofPresented?: string | null;
+    determinedAt?: string | null;
+    determinedBy?: { name?: string | null } | null;
+}
+
+export interface IAbsenceActContent {
+    title?: string | null;
+    rows?: { label: string; value?: string | null }[];
+    intro?: string | null;
+    facts?: { title?: string | null; text?: string | null }[];
+    audience?: string | null;
+    statement?: string | null;
+    closing?: string | null;
+    witnessesNote?: string | null;
+    determinationText?: string | null;
+    determinationLegal?: string | null;
+}
+
+export interface IAbsenceActViewer {
+    isCreator?: boolean;
+    mySlots?: TAbsenceActSlotKey[];
+    hostSlots?: TAbsenceActSlotKey[];
+    canEdit?: boolean;
+    canRefuse?: boolean;
+    canDetermine?: boolean;
+    determineNeedsCredentials?: boolean;
+    injustifiedAvailableAt?: string | null;
+    determinationProblemInjustified?: string | null;
+}
+
+// GET /absence-act/:id (y respuesta de crear, firmar, editar, negativa y determinación)
+export interface IAbsenceAct {
+    id: number;
+    idAbsence: number;
+    idEmployee: number;
+    absenceDate?: string | null;
+    actDate?: string | null;
+    employeeName?: string | null;
+    employeePosition?: string | null;
+    fields?: Partial<IAbsenceActFields> | null;
+    workerRefusedToSign?: boolean;
+    status: TAbsenceActStatus;
+    audienceStartedAt?: string | null;
+    audienceEndsAt?: string | null;
+    cancelledAt?: string | null;
+    cancelReason?: string | null;
+    createdBy?: { name?: string | null } | null;
+    createdAt?: string | null;
+    signatures?: IAbsenceActSignature[];
+    determination?: IAbsenceActDetermination | null;
+    hasDocument?: boolean;
+    content?: IAbsenceActContent | null;
+    viewer?: IAbsenceActViewer | null;
+}
+
+// Fila del buzón: GET /absence-act?scope=...
+export interface IAbsenceActRow {
+    id: number;
+    employeeName?: string | null;
+    employeePosition?: string | null;
+    absenceDate?: string | null;
+    status: TAbsenceActStatus;
+    createdAt?: string | null;
+    createdBy?: { name?: string | null } | null;
+    determination?: { result: TAbsenceActResult } | null;
+    signatures?: { key: TAbsenceActSlotKey; label: string; name?: string | null; signed: boolean }[];
+    waitingForMe?: boolean;
+}
+
+export interface IAbsenceActList {
+    data: IAbsenceActRow[];
+    total: number;
+    page: number;
+    limit: number;
+}
+
+// Credenciales de otra persona (firma en host o determinación): solo viajan con la firma, no se guardan
+export interface IActCredentials {
+    idCheck?: string;
+    password?: string;
+}

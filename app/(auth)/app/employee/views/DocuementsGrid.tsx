@@ -56,7 +56,9 @@ function DocumentsGrid({
   // Recién reemplazado: la fecha anterior ya no aplica aunque el listado aún no se recargue
   const [dateCleared, setDateCleared] = useState(false);
 
-  const showGear = doc.exist || canDeleteTemplate;
+  // Documento del sistema (acta de inasistencia): solo "Visualizar", sin reemplazar, eliminar ni vencimiento
+  const readonly = doc.readonly === true;
+  const showGear = !readonly && (doc.exist || canDeleteTemplate);
   const expired = isExpired(doc.dateExpiration);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -296,9 +298,11 @@ function DocumentsGrid({
             <div className="d-flex flex-column justify-content-center gap-1">
               <ConditionalRender cond={selectedFiles.length === 0}>
                 <ConditionalRender cond={doc.exist}>
-                  <Button variant="info" onClick={handleButtonClick} disabled={feedback === "loading"}>
-                    Reemplazar
-                  </Button>
+                  <ConditionalRender cond={!readonly}>
+                    <Button variant="info" onClick={handleButtonClick} disabled={feedback === "loading"}>
+                      Reemplazar
+                    </Button>
+                  </ConditionalRender>
 
                   <Button variant="secondary" onClick={handleGetDocument} disabled={feedback === "loading"}>
                     Visualizar
@@ -320,7 +324,7 @@ function DocumentsGrid({
                   </ConditionalRender>
                 </ConditionalRender>
 
-                <ConditionalRender cond={!doc.exist}>
+                <ConditionalRender cond={!doc.exist && !readonly}>
                   <Button variant="primary" onClick={handleButtonClick} disabled={feedback === "loading"}>
                     Cargar
                   </Button>

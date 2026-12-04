@@ -32,6 +32,8 @@ function typeVariant(incidenceRef: string) {
             return { icon: "bi-clipboard2-pulse", color: "orange" };
         case "DOCUMENTO_EMPLEADO":
             return { icon: "bi-file-earmark-text", color: "teal" };
+        case "ACTA_INASISTENCIA":
+            return { icon: "bi-file-earmark-ruled", color: "danger" };
         default:
             return { icon: "bi-bell", color: "secondary" };
     }
@@ -53,11 +55,16 @@ function normalizeView(view: string){
             return "inability";
         case "DOCUMENTO_EMPLEADO":
             return "employee";
+        case "ACTA_INASISTENCIA":
+            return "absenceActs";
     }
 }
 
 // Vencimiento de documento: idIncidence es el id del empleado; se abre su perfil en la pestaña Documentos
 function notificationHref(el: INotifications) {
+    // Acta de inasistencia y tipos que el front aún no conoce: el back manda la ruta lista en url
+    const view = normalizeView(el.incidenceRef);
+    if ((!view || el.incidenceRef === "ACTA_INASISTENCIA") && el.url?.startsWith("/app/")) return el.url;
     const base = `/app/${normalizeView(el.incidenceRef)}?view_type=form&id=${el.idIncidence}`;
     return el.incidenceRef === "DOCUMENTO_EMPLEADO" ? `${base}&tab=documents` : base;
 }

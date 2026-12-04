@@ -284,11 +284,12 @@ const TOURS: Tour[] = [
   // ----- Administración -----
   {
     id: "configuracion",
-    version: 1,
+    version: 2,
     match: (ctx) => ctx.pathname === "/app/configSystem",
     steps: [
       { target: heading("Configuración del sistema"), title: "Configuración", text: "Define quién revisa cada tipo de incidencia: la persona de <b>Revisión DOH</b> y las personas de <b>Dirección</b>.", side: "bottom" },
       { target: button("Actualizar"), title: "Actualizar", text: "Edita a los revisores. Antes de cambiar a alguien, revisa que no tenga solicitudes pendientes de firmar.", side: "left" },
+      { target: label("Logos de documentos", ".card"), title: "Logos de documentos", text: "Elige el logo y el tamaño del encabezado de los PDF. Usa <b>Vista previa del encabezado</b> para revisarlo; los PDF que ya se generaron no cambian.", side: "top" },
     ],
   },
   listTour({
@@ -408,6 +409,18 @@ const TOURS: Tour[] = [
       ["Generar Excel", "Descarga el reporte del rango de fechas."],
     ],
     tableText: "Cada fila es una falta o un retardo. Usa <b>Seleccionar</b> para elegir registros y <b>Ver</b> para el detalle.",
+  }),
+  listTour({
+    id: "actas-inasistencia",
+    path: "/app/absenceActs",
+    title: "Actas de inasistencia",
+    intro: "Actas de las faltas injustificadas: firmas, plazo del trabajador para presentar comprobante y determinación de DOH.",
+    filtersText: "Busca por empleado o filtra por estatus. La lista se actualiza sola.",
+    tableText: "Cada fila es un acta. Las resaltadas en amarillo esperan tu firma o tu determinación.",
+    rowActions: [["Ver", "Abre el acta para firmarla, descargarla o, si te toca, capturar la determinación."]],
+    extra: [
+      { target: button("Por firmar"), title: "Pestañas", text: "<b>Por firmar</b> muestra lo que espera tu firma; también puedes ver las actas donde participas y las que creaste.", side: "bottom" },
+    ],
   }),
   listTour({
     id: "dispositivos",

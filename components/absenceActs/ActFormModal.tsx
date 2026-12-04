@@ -1,0 +1,209 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Alert, Button, Card, Col, Form, Row } from "react-bootstrap";
+import { SubmitHandler, useForm } from "react-hook-form";
+import { createAbsenceAct, updateAbsenceAct } from "@/app/actions/absenceActs-actions";
+import { useModals } from "@/context/ModalContext";
+import { formatCreatedAt } from "@/lib/helpers";
+import { IAbsenceAct, IAbsenceActFields } from "@/lib/absenceActs/interface";
+import ConditionalRender from "../ConditionalRender";
+import Loading from "../LoadingSpinner";
+import SuccessOverlay from "../SuccessOverlay";
+import ErrorOverlay from "../ErrorOverlay";
+import { ActFieldsForm, actFieldsDefaults } from "./ActShared";
+
+type FeedbackState = "loading" | "success" | "error" | null;
+
+export type ActFormInfo = {
+    employeeName?: string | null;
+    employeePosition?: string | null;
+    absenceDate?: string | null;
+    signatures?: { key: string; label: string; name?: string | null; position?: string | null }[];
+};
+
+// "Generar acta" (desde el detalle de la falta) y "Editar acta" (antes de la primera firma).
+// Va dentro de un ModalBlur del padre.
+export default function ActFormModal({
+    mode,
+    idAbsence,
+    actId,
+    info,
+    defaults,
+    problem,
+    onClose,
+    onSaved,
+}: {
+    mode: "create" | "edit";
+    idAbsence?: number;
+    actId?: number;
+    info: ActFormInfo;
+    defaults?: Partial<IAbsenceActFields> | null;
+    problem?: string | null;
+    onClose: () => void;
+    onSaved?: (act: IAbsenceAct | undefined) => void;
+}) {
+    const router = useRouter();
+    const { modalConfirm } = useModals();
+    const [feedback, setFeedback] = useState<FeedbackState>(null);
+    const [feedbackMsg, setFeedbackMsg] = useState("");
+    const [savedAct, setSavedAct] = useState<IAbsenceAct | undefined>(undefined);
+    // 409 al editar: alguien ya firmó; al cerrar el aviso se recarga el acta
+    const [conflict, setConflict] = useState(false);
+
+    const {
+        register,
+        handleSubmit,
+        watch,
+        formState: { errors },
+    } = useForm<IAbsenceActFields>({ defaultValues: actFieldsDefaults(defaults) });
+
+    const declined = watch("workerDeclinedStatement") === true;
+    const blocked = !!problem;
+
+    const onSubmit: SubmitHandler<IAbsenceActFields> = (data) => {
+        if (blocked) return;
+
+        const question = mode === "create" ? "¿Seguro que quieres crear el acta de inasistencia?" : "¿Seguro que quieres guardar los cambios del acta?";
+
+        modalConfirm(question, async () => {
+            try {
+                setFeedback("loading");
+                setFeedbackMsg(mode === "create" ? "Creando acta..." : "Guardando cambios...");
+
+                const res =
+                    mode === "create"
+                        ? await createAbsenceAct({ idAbsence: Number(idAbsence), fields: data })
+                        : await updateAbsenceAct({ id: Number(actId), fields: data });
+
+                if (!res.success) {
+                    setConflict(mode === "edit" && res.status === 409);
+                    setFeedbackMsg(res.message || "No se pudo guardar el acta");
+                    setFeedback("error");
+                    return;
+                }
+
+                setSavedAct(res.data);
+                setFeedbackMsg(res.message || "Acta guardada correctamente");
+                setFeedback("success");
+            } catch {
+                setFeedbackMsg("Error inesperado, intenta de nuevo");
+                setFeedback("error");
+            }
+        });
+    };
+
+    const handleSuccessDone = () => {
+        if (mode === "create") {
+            // Se queda la pantalla de carga mientras abre el acta
+            setFeedback("loading");
+            setFeedbackMsg("Abriendo acta...");
+            if (savedAct?.id) {
+                router.push(`/app/absenceActs?view_type=form&id=${savedAct.id}`);
+            } else {
+                router.refresh();
+                onClose();
+            }
+            return;
+        }
+        setFeedback(null);
+        onSaved?.(savedAct);
+    };
+
+    const handleErrorDone = () => {
+        setFeedback(null);
+        if (conflict) {
+            setConflict(false);
+            onClose();
+            router.refresh();
+        }
+    };
+
+    return (
+        <>
+            <Card className="border-0">
+                <Card.Body className="p-3 p-md-4">
+                    <h5 className="fw-bold mb-1 pe-5">
+                        <i className="bi bi-file-earmark-text me-2 text-primary" />
+                        {mode === "create" ? "Generar acta de inasistencia" : "Editar acta de inasistencia"}
+                    </h5>
+                    <p className="text-muted small mb-3">
+                        El gerente de DOH y el líder directo los asigna el sistema.
+                    </p>
+
+                    <ConditionalRender cond={blocked}>
+                        <Alert variant="none" className="py-2 fw-semibold bg-danger-subtle text-danger-emphasis border border-danger-subtle">
+                            <i className="bi bi-exclamation-triangle me-2" />
+                            {problem}
+                        </Alert>
+                    </ConditionalRender>
+
+                    <Card className="border rounded-4 mb-3">
+                        <Card.Body>
+                            <Row className="g-3">
+                                <Col xs={12} md={5}>
+                                    <div className="text-muted small">Trabajador</div>
+                                    <div className="fw-semibold text-uppercase text-break">{info.employeeName || "—"}</div>
+                                </Col>
+                                <Col xs={12} md={4}>
+                                    <div className="text-muted small">Puesto</div>
+                                    <div className="fw-semibold text-uppercase text-break">{info.employeePosition || "—"}</div>
+                                </Col>
+                                <Col xs={12} md={3}>
+                                    <div className="text-muted small">Día de la inasistencia</div>
+                                    <div className="fw-semibold">{formatCreatedAt(info.absenceDate ?? undefined)}</div>
+                                </Col>
+                            </Row>
+
+                            <ConditionalRender cond={(info.signatures ?? []).length > 0}>
+                                <div className="border-top mt-3 pt-3">
+                                    <div className="text-muted small mb-2">Firmantes</div>
+                                    <div className="d-flex flex-column gap-1">
+                                        {(info.signatures ?? []).map((s) => (
+                                            <div key={s.key} className="d-flex flex-wrap justify-content-between gap-2 small">
+                                                <span className="fw-semibold">{s.label}</span>
+                                                <span className="text-uppercase text-end text-break">
+                                                    {s.name || "Sin asignar"}
+                                                    {s.position ? ` · ${s.position}` : ""}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </ConditionalRender>
+                        </Card.Body>
+                    </Card>
+
+                    <Form onSubmit={handleSubmit(onSubmit)} noValidate>
+                        <ActFieldsForm register={register} errors={errors} declined={declined} disabled={blocked} />
+
+                        <div className="d-flex justify-content-end gap-2 mt-4">
+                            <Button variant="secondary" onClick={onClose} disabled={feedback === "loading"}>
+                                Cancelar
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant={mode === "create" ? "success" : "info"}
+                                disabled={blocked || feedback === "loading"}
+                            >
+                                <i className={`bi ${mode === "create" ? "bi-plus-lg" : "bi-pencil"} me-2`} />
+                                {mode === "create" ? "Crear" : "Actualizar acta"}
+                            </Button>
+                        </div>
+                    </Form>
+                </Card.Body>
+            </Card>
+
+            <ConditionalRender cond={feedback === "loading"}>
+                <Loading message={feedbackMsg} />
+            </ConditionalRender>
+            <ConditionalRender cond={feedback === "success"}>
+                <SuccessOverlay message={feedbackMsg} onDone={handleSuccessDone} />
+            </ConditionalRender>
+            <ConditionalRender cond={feedback === "error"}>
+                <ErrorOverlay message={feedbackMsg} onDone={handleErrorDone} />
+            </ConditionalRender>
+        </>
+    );
+}

@@ -19,6 +19,9 @@ import PDFViewerModal from "@/app/(auth)/app/employee/views/PDFViewer";
 import ErrorOverlay from "../ErrorOverlay";
 import SuccessOverlay from "../SuccessOverlay";
 import { formatLabel } from "../devices/DevicesTableClient";
+import { getActDraft } from "@/app/actions/absenceActs-actions";
+import { IAbsenceActByAbsence, IAbsenceActDraft } from "@/lib/absenceActs/interface";
+import ActFormModal from "../absenceActs/ActFormModal";
 
 function formatText(value?: string | number | null) {
     if (value === null || value === undefined || value === "") return "-";
@@ -134,6 +137,8 @@ function checksVariant(type: string | null) {
 
 type Props = {
     absence: IAbsence;
+    // Acta de inasistencia de la falta (null si no se pudo consultar)
+    actInfo?: IAbsenceActByAbsence | null;
 }
 
 type FeedbackState = "loading" | "success" | "error" | null;
@@ -141,6 +146,7 @@ type FeedbackState = "loading" | "success" | "error" | null;
 
 export function AbsenceOne({
     absence,
+    actInfo = null,
 }: Props
 ) {
     //Aqui los const
@@ -164,6 +170,11 @@ export function AbsenceOne({
     const uploadInputRef = useRef<HTMLInputElement | null>(null);
     const [feedbackMsg, setFeedbackMsg] = useState("");
     const [feedback, setFeedback] = useState<FeedbackState>(null);
+    // Acta de inasistencia: solo para faltas injustificadas
+    const isUnjustified = absence?.type === "falta" && absence?.category === "injustificada";
+    const existingAct = actInfo?.act ?? null;
+    const canCreateAct = !existingAct && actInfo?.canCreate === true && isUnjustified;
+    const [actDraft, setActDraft] = useState<IAbsenceActDraft | null>(null);
 
 
     //========== Helpers =============
@@ -307,6 +318,35 @@ export function AbsenceOne({
     };
 
 
+    // "Generar acta": primero el borrador del back (datos precargados y firmantes), luego el modal
+    const handleOpenActDraft = async () => {
+        try {
+            setFeedback("loading");
+            setFeedbackMsg("Preparando acta...");
+
+            const res = await getActDraft({ idAbsence: Number(absence.id) });
+
+            if (!res.success || !res.data) {
+                setFeedbackMsg(res.message || "No se pudo cargar el borrador del acta");
+                setFeedback("error");
+                return;
+            }
+
+            setFeedback(null);
+            setActDraft(res.data);
+        } catch {
+            setFeedbackMsg("Error inesperado, intenta de nuevo");
+            setFeedback("error");
+        }
+    };
+
+    const handleViewAct = () => {
+        if (!existingAct) return;
+        setFeedback("loading");
+        setFeedbackMsg("Abriendo acta...");
+        router.push(`/app/absenceActs?view_type=form&id=${existingAct.id}`);
+    };
+
     //Regresar a pagina principal
     const handleBack = () => {
         setFeedback("loading");
@@ -363,6 +403,34 @@ export function AbsenceOne({
                             </OverLay>
                         </ConditionalRender>
 
+
+                        <ConditionalRender cond={!!existingAct}>
+                            <OverLay string="Abre el acta de inasistencia de esta falta">
+                                <Button
+                                    className="d-inline-flex align-items-center justify-content-center fw-semibold px-2 px-md-3"
+                                    variant="outline-info"
+                                    onClick={handleViewAct}
+                                    disabled={feedback === "loading"}
+                                >
+                                    <i className="bi bi-file-earmark-text" />
+                                    <span className="d-none d-md-inline ms-2">Ver acta</span>
+                                </Button>
+                            </OverLay>
+                        </ConditionalRender>
+
+                        <ConditionalRender cond={canCreateAct}>
+                            <OverLay string="Genera el acta de inasistencia laboral de esta falta">
+                                <Button
+                                    className="d-inline-flex align-items-center justify-content-center fw-semibold px-2 px-md-3"
+                                    variant="warning"
+                                    onClick={handleOpenActDraft}
+                                    disabled={feedback === "loading"}
+                                >
+                                    <i className="bi bi-file-earmark-plus" />
+                                    <span className="d-none d-md-inline ms-2">Generar acta</span>
+                                </Button>
+                            </OverLay>
+                        </ConditionalRender>
 
                         <OverLay string="Eliminar registro">
                             <Button
@@ -800,6 +868,24 @@ export function AbsenceOne({
                             pdfBase64Url={documentUrl ?? ""}
                         />
                     </ConditionalRender>
+                </ConditionalRender>
+
+                <ConditionalRender cond={!!actDraft}>
+                    <ModalBlur onClose={() => setActDraft(null)}>
+                        <ActFormModal
+                            mode="create"
+                            idAbsence={Number(absence.id)}
+                            info={{
+                                employeeName: actDraft?.employeeName,
+                                employeePosition: actDraft?.employeePosition,
+                                absenceDate: actDraft?.absenceDate,
+                                signatures: actDraft?.signatures ?? [],
+                            }}
+                            defaults={actDraft?.fields}
+                            problem={actDraft?.problem}
+                            onClose={() => setActDraft(null)}
+                        />
+                    </ModalBlur>
                 </ConditionalRender>
 
                 <ConditionalRender cond={showUpdateAbsenceModal}>
