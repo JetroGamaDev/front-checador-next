@@ -35,7 +35,7 @@ import ErrorOverlay from "../ErrorOverlay";
 import { EntryNumber } from "../fields/EntryFieldNumber";
 import DatePicker from "react-datepicker";
 import moment from "moment";
-import { formatCreatedAt, trimFormValues, notBlank, textLength, matches, mxPhone } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues, notBlank, textLength, matches, mxPhone, adultBirthDate, latestAdultBirthDate } from "@/lib/helpers";
 import { formErrorsMessage, scrollToFirstError } from "@/lib/formErrors";
 
 type FeedbackState = "loading" | "success" | "error" | null;
@@ -152,8 +152,13 @@ export default function CreateEmployeeComponent({
   const { replace } = useFieldArray({ control, name: "emergencyContacts" });
 
   //Calendario nacimiento
-  const [dateError] = useState("");
   const dateButtonRef = useRef(null);
+  // La fecha se elige con el calendario (no hay input): se registra aquí para que tenga su validación
+  useEffect(() => {
+    register("birthDate", { validate: adultBirthDate() });
+  }, [register]);
+  const dateError = errors.birthDate?.message ?? "";
+  const maxBirthDate = moment(latestAdultBirthDate(), "YYYY-MM-DD").toDate();
 
   const selectedDate = watch("birthDate");
   const parsedDate = selectedDate
@@ -161,7 +166,7 @@ export default function CreateEmployeeComponent({
     : null;
 
   const handleDateChange = (date: Date | null) => {
-    setValue("birthDate", date ? moment(date).format("YYYY-MM-DD") : "", { shouldDirty: true });
+    setValue("birthDate", date ? moment(date).format("YYYY-MM-DD") : "", { shouldDirty: true, shouldValidate: true });
   };
 
   //Calendario inicio de relacion
@@ -353,6 +358,7 @@ export default function CreateEmployeeComponent({
 
                                 <Button
                                   ref={dateButtonRef}
+                                  name="birthDate"
                                   style={{ height: "35px" }}
                                   variant="outline-secondary"
                                   className={`w-100 d-flex align-items-center justify-content-between text-uppercase ${dateError ? "border-danger text-danger" : ""}`}
@@ -362,7 +368,7 @@ export default function CreateEmployeeComponent({
                                   <i className="bi bi-calendar3" />
                                 </Button>
 
-                                <ConditionalRender cond={!dateError}>
+                                <ConditionalRender cond={!!dateError}>
                                   <small className="text-danger d-block mt-1">{dateError}</small>
                                 </ConditionalRender>
 
@@ -383,6 +389,8 @@ export default function CreateEmployeeComponent({
                                       <DatePicker
                                         inline
                                         selected={parsedDate}
+                                        maxDate={maxBirthDate}
+                                        openToDate={parsedDate ?? maxBirthDate}
                                         onChange={handleDateChange}
                                         shouldCloseOnSelect={false}
                                         disabledKeyboardNavigation
@@ -406,7 +414,7 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("phonePersonal", { required: "Este campo es requerido", validate: notBlank() })}
+                                  register={register("phonePersonal", { required: "Este campo es requerido", validate: { notBlank: notBlank(), phone: mxPhone } })}
                                   label="Celular:"
                                   invalid={!!errors.phonePersonal}
                                   feedBack={errors.phonePersonal?.message}
@@ -416,8 +424,10 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("homePhone")}
+                                  register={register("homePhone", { validate: mxPhone })}
                                   label="Teléfono fijo:"
+                                  invalid={!!errors.homePhone}
+                                  feedBack={errors.homePhone?.message}
                                   className="border text-uppercase"
                                 />
                               </Col>
@@ -696,8 +706,10 @@ export default function CreateEmployeeComponent({
                             <Row className="g-3">
                               <Col md={6}>
                                 <Entry
-                                  register={register("phoneCompany")}
+                                  register={register("phoneCompany", { validate: mxPhone })}
                                   label="Teléfono de oficina:"
+                                  invalid={!!errors.phoneCompany}
+                                  feedBack={errors.phoneCompany?.message}
                                   className="border"
                                 />
                               </Col>

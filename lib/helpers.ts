@@ -158,3 +158,19 @@ export const mxPhone = (value: unknown) => {
     (digits.length === 13 && digits.startsWith("521"));
   return valid || "El teléfono debe tener 10 dígitos";
 };
+
+// Fecha de nacimiento (día de calendario "YYYY-MM-DD"): el empleado debe tener al menos 18 años.
+// Se compara contra hoy en la zona del negocio para no correr el día.
+export const MIN_EMPLOYEE_AGE = 18;
+
+export const latestAdultBirthDate = (): string =>
+  moment.tz("America/Mexico_City").subtract(MIN_EMPLOYEE_AGE, "years").format("YYYY-MM-DD");
+
+// required: false deja pasar el campo vacío (por ejemplo, empleados viejos sin fecha al editar)
+export const adultBirthDate = (required = true) => (value: unknown) => {
+  if (typeof value !== "string" || value === "") {
+    return required ? "La fecha de nacimiento es requerida" : true;
+  }
+  if (!moment(value, "YYYY-MM-DD", true).isValid()) return "La fecha de nacimiento no es válida";
+  return value <= latestAdultBirthDate() || `El empleado debe tener al menos ${MIN_EMPLOYEE_AGE} años`;
+};
