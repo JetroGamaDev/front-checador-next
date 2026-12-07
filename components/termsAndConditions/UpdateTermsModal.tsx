@@ -15,6 +15,7 @@ import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
 import ErrorOverlay from "../ErrorOverlay";
 import SuccessOverlay from "../SuccessOverlay";
+import { trimFormValues, notBlank, textLength } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -146,7 +147,7 @@ export default function UpdateTermsModal({
                 </div>
 
                 <ConditionalRender cond={!!terms}>
-                    <Form onSubmit={handleSubmit(onSubmit)}>
+                    <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
 
                         <Card className="border-0">
                             <Col md={12}>
@@ -198,11 +199,13 @@ export default function UpdateTermsModal({
                                         <Entry
                                             register={register("content", {
                                                 required: "Este campo es requerido",
+                                                validate: { notBlank: notBlank("Este campo es requerido"), length: textLength(0, 50000) },
                                                 maxLength: {
                                                     value: TERMS_CONTENT_MAX_LENGTH,
                                                     message: `El contenido no puede tener más de ${TERMS_CONTENT_MAX_LENGTH.toLocaleString("es-MX")} caracteres`,
                                                 },
                                             })}
+                                            maxLength={50000}
                                             label=""
                                             as="textarea"
                                             rows={12}

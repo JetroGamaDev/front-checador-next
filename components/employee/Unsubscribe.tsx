@@ -13,7 +13,7 @@ import ErrorOverlay from "../ErrorOverlay";
 import { useModals } from "@/context/ModalContext";
 import moment from "moment";
 import DatePicker from "react-datepicker";
-import { formatCreatedAt } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues, notBlank } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -152,7 +152,7 @@ export default function UnsubscribeEmployeeComponent({
           el tipo de baja y la fecha efectiva.
         </Alert>
 
-        <Form onSubmit={handleSubmit(onSubmit)}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
           <fieldset disabled={loading || isSubmitting}>
 
             <Card className="border rounded-4 mb-3">
@@ -244,6 +244,7 @@ export default function UnsubscribeEmployeeComponent({
                     <Entry
                       register={register("dischargeReason", {
                         required: "La razón de baja es requerida",
+                        validate: notBlank("La razón de baja es requerida"),
                       })}
                       label="Razón de baja:"
                       invalid={!!errors.dischargeReason}

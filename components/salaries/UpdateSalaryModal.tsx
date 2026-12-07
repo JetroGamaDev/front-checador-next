@@ -12,6 +12,7 @@ import { updateSalary } from "@/app/actions/salaries-actions";
 import ErrorOverlay from "../ErrorOverlay";
 import SuccessOverlay from "../SuccessOverlay";
 import { EntryNumber } from "../fields/EntryFieldNumber";
+import { trimFormValues } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -97,7 +98,7 @@ export default function UpdateSalaryModal({
                     </span>
                 </div>
 
-                <Form onSubmit={handleSubmit(onSubmit)}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
 
                     <Card className="rounded-4 border shadow-sm">
                         <Card.Body className="p-4">

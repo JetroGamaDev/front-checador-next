@@ -9,6 +9,7 @@ import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
+import { trimFormValues } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -118,7 +119,7 @@ function ChecadorEntryForm({
 
       <Row className="m-0" style={{ minWidth: '40%' }}>
         <Col md="12" className="px-0">
-          <Form className="card bg-body-tertiary border-0 mt-2 w-100" onSubmit={handleSubmit(onSubmit)}>
+          <Form className="card bg-body-tertiary border-0 mt-2 w-100" onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
             <fieldset className="card-body" disabled={isSubmitting || disabled}>
 
               {/* Apartao de codido */}

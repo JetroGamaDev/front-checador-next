@@ -12,6 +12,7 @@ import { Form, Button, Container, Row, Col, Card } from "react-bootstrap";
 import { SubmitHandler, useForm } from "react-hook-form";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
+import { trimFormValues, notBlank, textLength, onlyLetters, matches } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -109,7 +110,7 @@ export default function CreateBranchComponent() {
       <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
         <Row className="m-2">
           <Col xs={12}>
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
               <fieldset disabled={isSubmitting || loading}>
                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
                   <div>
@@ -168,7 +169,9 @@ export default function CreateBranchComponent() {
                               <Entry
                                 register={register("name", {
                                   required: "Este campo es requerido",
+                                  validate: { notBlank: notBlank("Este campo es requerido"), length: textLength(2, 50), letters: onlyLetters },
                                 })}
+                                maxLength={50}
                                 label="Nombre:"
                                 invalid={!!errors.name}
                                 feedBack={errors.name?.message}
@@ -180,7 +183,9 @@ export default function CreateBranchComponent() {
                               <Entry
                                 register={register("street", {
                                   required: "Este campo es requerido",
+                                  validate: { notBlank: notBlank("Este campo es requerido"), length: textLength(2, 100) },
                                 })}
+                                maxLength={100}
                                 label="Calle:"
                                 invalid={!!errors.street}
                                 feedBack={errors.street?.message}
@@ -192,7 +197,9 @@ export default function CreateBranchComponent() {
                               <Entry
                                 register={register("numberOut", {
                                   required: "Número exterior es requerido",
+                                  validate: { notBlank: notBlank("Número exterior es requerido"), length: textLength(1, 10) },
                                 })}
+                                maxLength={10}
                                 label="No. Exterior:"
                                 invalid={!!errors.numberOut}
                                 feedBack={errors.numberOut?.message}
@@ -202,7 +209,8 @@ export default function CreateBranchComponent() {
 
                             <Col md={4}>
                               <Entry
-                                register={register("numberIn")}
+                                register={register("numberIn", { validate: textLength(0, 10) })}
+                                maxLength={10}
                                 label="No. Interior:"
                                 invalid={!!errors.numberIn}
                                 feedBack={errors.numberIn?.message}
@@ -214,7 +222,9 @@ export default function CreateBranchComponent() {
                               <Entry
                                 register={register("zipCode", {
                                   valueAsNumber: true,
+                                  validate: matches(/^(?:[1-9]\d{3,4}|0[1-9]\d{3})$/, "El C.P. debe tener 4 o 5 dígitos"),
                                 })}
+                                maxLength={5}
                                 label="Código Postal:"
                                 invalid={!!errors.zipCode}
                                 feedBack={errors.zipCode?.message}
@@ -226,7 +236,9 @@ export default function CreateBranchComponent() {
                               <Entry
                                 register={register("neighborhood", {
                                   required: "Colonia es requerida",
+                                  validate: { notBlank: notBlank("Colonia es requerida"), length: textLength(2, 100) },
                                 })}
+                                maxLength={100}
                                 label="Colonia:"
                                 invalid={!!errors.neighborhood}
                                 feedBack={errors.neighborhood?.message}
@@ -238,7 +250,9 @@ export default function CreateBranchComponent() {
                               <Entry
                                 register={register("municipality", {
                                   required: "Municipio es requerido",
+                                  validate: { notBlank: notBlank("Municipio es requerido"), length: textLength(2, 50) },
                                 })}
+                                maxLength={50}
                                 label="Municipio:"
                                 invalid={!!errors.municipality}
                                 feedBack={errors.municipality?.message}
@@ -250,7 +264,9 @@ export default function CreateBranchComponent() {
                               <Entry
                                 register={register("state", {
                                   required: "Estado es requerido",
+                                  validate: { notBlank: notBlank("Estado es requerido"), length: textLength(2, 50) },
                                 })}
+                                maxLength={50}
                                 label="Estado:"
                                 invalid={!!errors.state}
                                 feedBack={errors.state?.message}
@@ -262,7 +278,9 @@ export default function CreateBranchComponent() {
                               <Entry
                                 register={register("country", {
                                   required: "País es requerido",
+                                  validate: { notBlank: notBlank("País es requerido"), length: textLength(2, 50) },
                                 })}
+                                maxLength={50}
                                 label="País:"
                                 invalid={!!errors.country}
                                 feedBack={errors.country?.message}

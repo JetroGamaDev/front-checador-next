@@ -35,7 +35,7 @@ import ErrorOverlay from "../ErrorOverlay";
 import { EntryNumber } from "../fields/EntryFieldNumber";
 import DatePicker from "react-datepicker";
 import moment from "moment";
-import { formatCreatedAt } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues, notBlank, textLength, matches } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -249,7 +249,7 @@ export default function CreateEmployeeComponent({
       <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
         <Row className="m-2">
           <Col xs={12} md={12} lg={12}>
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
               <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
                 {/* ENCABEZADO */}
                 <div>
@@ -311,7 +311,8 @@ export default function CreateEmployeeComponent({
                             <Row className="g-3">
                               <Col md={6}>
                                 <Entry
-                                  register={register("name", { required: true })}
+                                  register={register("name", { required: true, validate: { notBlank: notBlank(), length: textLength(2, 100) } })}
+                                  maxLength={100}
                                   label="Nombre:"
                                   invalid={!!errors.name}
                                   className="border text-uppercase"
@@ -320,7 +321,8 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("lastName", { required: true })}
+                                  register={register("lastName", { required: true, validate: { notBlank: notBlank(), length: textLength(2, 100) } })}
+                                  maxLength={100}
                                   label="Apellidos:"
                                   invalid={!!errors.lastName}
                                   className="border text-uppercase"
@@ -395,7 +397,7 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("phonePersonal", { required: true })}
+                                  register={register("phonePersonal", { required: true, validate: notBlank() })}
                                   label="Celular:"
                                   invalid={!!errors.phonePersonal}
                                   className="border text-uppercase"
@@ -423,7 +425,8 @@ export default function CreateEmployeeComponent({
                             <Row className="g-3">
                               <Col md={12}>
                                 <Entry
-                                  register={register("address.street", { required: true })}
+                                  register={register("address.street", { required: true, validate: { notBlank: notBlank(), length: textLength(2, 200) } })}
+                                  maxLength={200}
                                   label="Calle:"
                                   invalid={!!errors.address?.street}
                                   className="border text-uppercase"
@@ -432,7 +435,8 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("address.numberOut", { required: true })}
+                                  register={register("address.numberOut", { required: true, validate: { notBlank: notBlank(), length: textLength(0, 20) } })}
+                                  maxLength={20}
                                   label="No. Exterior:"
                                   invalid={!!errors.address?.numberOut}
                                   className="border text-uppercase"
@@ -441,7 +445,8 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("address.numberIn")}
+                                  register={register("address.numberIn", { validate: textLength(0, 20) })}
+                                  maxLength={20}
                                   label="No. Interior:"
                                   className="border text-uppercase"
                                 />
@@ -449,7 +454,8 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("address.neighborhood", { required: true })}
+                                  register={register("address.neighborhood", { required: true, validate: { notBlank: notBlank(), length: textLength(2, 100) } })}
+                                  maxLength={100}
                                   label="Colonia:"
                                   invalid={!!errors.address?.neighborhood}
                                   className="border text-uppercase"
@@ -458,7 +464,8 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("address.zipCode", { required: true })}
+                                  register={register("address.zipCode", { required: true, validate: { notBlank: notBlank(), format: matches(/^\d{4,10}$/, "El C.P. debe tener de 4 a 10 dígitos") } })}
+                                  maxLength={10}
                                   label="C.P."
                                   invalid={!!errors.address?.zipCode}
                                   className="border text-uppercase"
@@ -467,7 +474,8 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("address.municipality", { required: true })}
+                                  register={register("address.municipality", { required: true, validate: { notBlank: notBlank(), length: textLength(2, 100) } })}
+                                  maxLength={100}
                                   label="Municipio:"
                                   invalid={!!errors.address?.municipality}
                                   className="border text-uppercase"
@@ -476,7 +484,8 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("address.state", { required: true })}
+                                  register={register("address.state", { required: true, validate: { notBlank: notBlank(), length: textLength(2, 100) } })}
+                                  maxLength={100}
                                   label="Estado:"
                                   invalid={!!errors.address?.state}
                                   className="border text-uppercase"
@@ -485,7 +494,8 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("address.country", { required: true })}
+                                  register={register("address.country", { required: true, validate: { notBlank: notBlank(), length: textLength(2, 100) } })}
+                                  maxLength={100}
                                   label="País:"
                                   invalid={!!errors.address?.country}
                                   className="border text-uppercase"
@@ -505,7 +515,8 @@ export default function CreateEmployeeComponent({
                             <Row className="g-3">
                               <Col md={6}>
                                 <Entry
-                                  register={register("nationality", { required: true })}
+                                  register={register("nationality", { required: true, validate: { notBlank: notBlank(), length: textLength(2, 50) } })}
+                                  maxLength={50}
                                   label="Nacionalidad:"
                                   invalid={!!errors.nationality}
                                   className="border text-uppercase"
@@ -514,7 +525,8 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("socialSecurityNumber", { required: "El NSS debe contener exactamente 11 dígitos" })}
+                                  register={register("socialSecurityNumber", { required: "El NSS debe contener exactamente 11 dígitos", validate: { notBlank: notBlank("El NSS debe contener exactamente 11 dígitos"), format: matches(/^\d{11}$/, "El NSS debe tener exactamente 11 dígitos") } })}
+                                  maxLength={11}
                                   label="NSS:"
                                   invalid={!!errors.socialSecurityNumber}
                                   feedBack={errors.socialSecurityNumber?.message}
@@ -524,7 +536,7 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("rfc", { required: true })}
+                                  register={register("rfc", { required: true, validate: notBlank() })}
                                   label="R.F.C."
                                   className="border text-uppercase"
                                   invalid={!!errors.rfc}
@@ -533,7 +545,7 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("curp", { required: true })}
+                                  register={register("curp", { required: true, validate: notBlank() })}
                                   label="CURP:"
                                   className="border text-uppercase"
                                   invalid={!!errors.curp}
@@ -567,7 +579,7 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("bloodType", { required: true })}
+                                  register={register("bloodType", { required: true, validate: notBlank() })}
                                   label="Grupo sanguíneo:"
                                   className="border text-uppercase"
                                   invalid={!!errors.bloodType}
@@ -589,7 +601,7 @@ export default function CreateEmployeeComponent({
                               */}
 
                               <Col md={6}>
-                                <Entry register={register("healthStatus")} label="Estado de salud:" className="border text-uppercase" />
+                                <Entry register={register("healthStatus", { validate: textLength(0, 200) })} maxLength={200} label="Estado de salud:" className="border text-uppercase" />
                               </Col>
                             </Row>
                           </Card.Body>
@@ -604,11 +616,11 @@ export default function CreateEmployeeComponent({
 
                             <Row className="g-3">
                               <Col md={12}>
-                                <Entry register={register("education")} label="Formación académica:" className="border text-uppercase" />
+                                <Entry register={register("education", { validate: textLength(0, 300) })} maxLength={300} label="Formación académica:" className="border text-uppercase" />
                               </Col>
 
                               <Col md={12}>
-                                <Entry register={register("skills")} label="Habilidades:" className="border text-uppercase" />
+                                <Entry register={register("skills", { validate: textLength(0, 500) })} maxLength={500} label="Habilidades:" className="border text-uppercase" />
                               </Col>
 
                               <Col md={6}>
@@ -633,7 +645,7 @@ export default function CreateEmployeeComponent({
                               <Col md={12}>
                                 <Form.Group>
                                   <Form.Label className="fw-semibold">Observaciones generales:</Form.Label>
-                                  <Form.Control as="textarea" {...register("comments")} rows={6} className="border text-uppercase" />
+                                  <Form.Control as="textarea" {...register("comments", { validate: textLength(0, 1000) })} maxLength={1000} rows={6} className="border text-uppercase" />
                                 </Form.Group>
                               </Col>
                             </Row>
@@ -758,7 +770,7 @@ export default function CreateEmployeeComponent({
                             <Row className="g-3">
                               <Col md={6}>
                                 <Entry
-                                  register={register("idCheck", { required: "El ID de check debe ser mayor a 0" })}
+                                  register={register("idCheck", { required: "El ID de check debe ser mayor a 0", validate: notBlank("El ID de check debe ser mayor a 0") })}
                                   label="ID Checador:"
                                   invalid={!!errors.idCheck}
                                   feedBack={errors.idCheck?.message}
@@ -768,7 +780,8 @@ export default function CreateEmployeeComponent({
 
                               <Col md={6}>
                                 <Entry
-                                  register={register("passwordCheck", { required: "El password de check debe tener al menos 4 dígitos" })}
+                                  register={register("passwordCheck", { required: "El password de check debe tener al menos 4 dígitos", validate: matches(/^[1-9]\d{3}$/, "La contraseña de checador debe tener 4 dígitos y no empezar con 0") })}
+                                  maxLength={4}
                                   label="Contraseña de checador:"
                                   invalid={!!errors.passwordCheck}
                                   feedBack={errors.passwordCheck?.message}
@@ -838,7 +851,8 @@ export default function CreateEmployeeComponent({
 
                               <Col md={12}>
                                 <Entry
-                                  register={register("scheduleDescription")}
+                                  register={register("scheduleDescription", { validate: textLength(0, 500) })}
+                                  maxLength={500}
                                   label="Descripción del horario:"
                                   className="border"
                                 />
@@ -894,11 +908,11 @@ export default function CreateEmployeeComponent({
                               </Col>
 
                               <Col md={6}>
-                                <Entry register={register("keyCONTPAQi")} label="keyCONTPAQi:" className="border text-uppercase" />
+                                <Entry register={register("keyCONTPAQi", { validate: textLength(0, 50) })} maxLength={50} label="keyCONTPAQi:" className="border text-uppercase" />
                               </Col>
 
                               <Col md={6}>
-                                <Entry register={register("keyAspelNOI")} label="keyAspelNOI:" className="border text-uppercase" />
+                                <Entry register={register("keyAspelNOI", { validate: textLength(0, 50) })} maxLength={50} label="keyAspelNOI:" className="border text-uppercase" />
                               </Col>
 
                               {/* <Col md={12}>

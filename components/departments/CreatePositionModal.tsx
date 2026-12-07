@@ -11,6 +11,7 @@ import { createPosition } from "@/app/actions/positions-actions";
 import { useRouter } from "next/navigation";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
+import { trimFormValues, notBlank, textLength, onlyLetters } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -127,7 +128,7 @@ function CreatePositionModal({
                     </span>
                 </div>
 
-                <Form onSubmit={handleSubmit(onSubmit)}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
                     <fieldset disabled={loading || isSubmitting}>
 
                         <Card className="border rounded-4 mb-3">
@@ -142,11 +143,9 @@ function CreatePositionModal({
                                         <Entry
                                             register={register("namePosition", {
                                                 required: "Nombre es requerido",
-                                                maxLength: {
-                                                    value: 100,
-                                                    message: "El nombre del puesto no puede exceder los 100 caracteres",
-                                                },
+                                                validate: { notBlank: notBlank("Nombre es requerido"), length: textLength(2, 50), letters: onlyLetters },
                                             })}
+                                            maxLength={50}
                                             label="Nombre:"
                                             invalid={!!errors.namePosition}
                                             feedBack={errors.namePosition?.message}

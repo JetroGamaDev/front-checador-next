@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Form } from "react-bootstrap";
 import { FieldErrors, UseFormRegister } from "react-hook-form";
 import ConditionalRender from "../ConditionalRender";
+import { textLength } from "@/lib/helpers";
 import {
     IAbsenceActContent,
     IAbsenceActFields,
@@ -74,8 +75,12 @@ export function ActFieldsForm({
                     disabled={disabled}
                     isInvalid={!!errors.workplace}
                     {...register("workplace", {
-                        validate: (v) => !!String(v ?? "").trim() || "Captura el centro de trabajo y su domicilio",
+                        validate: {
+                            filled: (v) => !!String(v ?? "").trim() || "Captura el centro de trabajo y su domicilio",
+                            length: textLength(0, 300),
+                        },
                     })}
+                    maxLength={300}
                 />
                 <Form.Control.Feedback type="invalid">{errors.workplace?.message}</Form.Control.Feedback>
             </Form.Group>
@@ -87,8 +92,12 @@ export function ActFieldsForm({
                     disabled={disabled}
                     isInvalid={!!errors.schedule}
                     {...register("schedule", {
-                        validate: (v) => !!String(v ?? "").trim() || "Captura el horario del trabajador",
+                        validate: {
+                            filled: (v) => !!String(v ?? "").trim() || "Captura el horario del trabajador",
+                            length: textLength(0, 200),
+                        },
                     })}
+                    maxLength={200}
                 />
                 <Form.Control.Feedback type="invalid">{errors.schedule?.message}</Form.Control.Feedback>
             </Form.Group>
@@ -101,6 +110,7 @@ export function ActFieldsForm({
                     disabled={disabled}
                     placeholder="Si dio aviso: a quién, por qué medio y qué manifestó."
                     {...register("noticeText")}
+                    maxLength={1500}
                 />
             </Form.Group>
 
@@ -112,11 +122,15 @@ export function ActFieldsForm({
                     disabled={disabled || declined}
                     isInvalid={!declined && !!errors.workerStatement}
                     {...register("workerStatement", {
-                        validate: (v, form) =>
-                            form.workerDeclinedStatement === true ||
-                            !!String(v ?? "").trim() ||
-                            "Captura la manifestación del trabajador o marca que se negó a declarar",
+                        validate: {
+                            filled: (v, form) =>
+                                form.workerDeclinedStatement === true ||
+                                !!String(v ?? "").trim() ||
+                                "Captura la manifestación del trabajador o marca que se negó a declarar",
+                            length: textLength(0, 2000),
+                        },
                     })}
+                    maxLength={2000}
                 />
                 <Form.Control.Feedback type="invalid">{errors.workerStatement?.message}</Form.Control.Feedback>
                 <Form.Check

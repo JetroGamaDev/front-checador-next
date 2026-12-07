@@ -1,6 +1,7 @@
 "use client";
 import { Button, Form } from "react-bootstrap";
 import { useForm, SubmitHandler } from "react-hook-form";
+import { trimFormValues } from "@/lib/helpers";
 
 type FormSearchInputs = {
   searchKey: string;
@@ -32,7 +33,7 @@ function FormSearch({
   };
 
   return (
-    <Form onSubmit={handleSubmit(onSubmit)}>
+    <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
       <fieldset className="d-flex" disabled={isSubmitting}>
         <Form.Control
           {...register("searchKey")}

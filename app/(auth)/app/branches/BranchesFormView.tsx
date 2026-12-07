@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
 import toast from "react-hot-toast";
+import { trimFormValues, notBlank, textLength, onlyLetters, matches } from "@/lib/helpers";
 
 function BranchesFormView({
   id,
@@ -93,19 +94,21 @@ function BranchesFormView({
       isDirty={isDirty}
       id={id}
       name={branch?.name || null}
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}
       reverse={handleReverse}
       title="Sucursal"
     >
       <FieldGroup>
         <Entry
-          register={register("name", { required: "Este campo es requerido" })}
+          register={register("name", { required: "Este campo es requerido", validate: { notBlank: notBlank("Este campo es requerido"), length: textLength(2, 50), letters: onlyLetters } })}
+          maxLength={50}
           label="Nombre:"
           invalid={!!errors.name}
           feedBack={errors.name?.message}
         />
         <Entry
-          register={register("street", { required: "Este campo es requerido" })}
+          register={register("street", { required: "Este campo es requerido", validate: { notBlank: notBlank("Este campo es requerido"), length: textLength(2, 100) } })}
+          maxLength={100}
           label="Calle:"
           invalid={!!errors.street}
           feedBack={errors.street?.message}
@@ -114,18 +117,21 @@ function BranchesFormView({
           <Entry
             register={register("numberOut", {
               required: "Número exterior es requerido",
+              validate: { notBlank: notBlank("Número exterior es requerido"), length: textLength(1, 10) },
             })}
+            maxLength={10}
             label="Ext:"
             invalid={!!errors.numberOut}
             feedBack={errors.numberOut?.message}
           />
           <Entry
-            register={register("numberIn")}
+            register={register("numberIn", { validate: textLength(0, 10) })}
+            maxLength={10}
             label="Int:"
             invalid={!!errors.numberIn}
             feedBack={errors.numberIn?.message}
           />
-          <Entry register={register("zipCode")} label="C.P." />
+          <Entry register={register("zipCode", { validate: matches(/^(?:[1-9]\d{3,4}|0[1-9]\d{3})$/, "El C.P. debe tener 4 o 5 dígitos") })} maxLength={5} label="C.P." />
         </FieldGroup.Stack>
       </FieldGroup>
       <FieldGroup>
@@ -133,7 +139,9 @@ function BranchesFormView({
           <Entry
             register={register("neighborhood", {
               required: "Colonia es requerido",
+              validate: { notBlank: notBlank("Colonia es requerido"), length: textLength(2, 100) },
             })}
+            maxLength={100}
             label="Colonia:"
             invalid={!!errors.neighborhood}
             feedBack={errors.neighborhood?.message}
@@ -141,7 +149,9 @@ function BranchesFormView({
           <Entry
             register={register("municipality", {
               required: "Municipio es requerido",
+              validate: { notBlank: notBlank("Municipio es requerido"), length: textLength(2, 50) },
             })}
+            maxLength={50}
             label="Municipio:"
             invalid={!!errors.municipality}
             feedBack={errors.municipality?.message}
@@ -151,7 +161,9 @@ function BranchesFormView({
           <Entry
             register={register("state", {
               required: "Estado es requerido",
+              validate: { notBlank: notBlank("Estado es requerido"), length: textLength(2, 50) },
             })}
+            maxLength={50}
             label="Estado"
             invalid={!!errors.state}
             feedBack={errors.state?.message}
@@ -159,7 +171,9 @@ function BranchesFormView({
           <Entry
             register={register("country", {
               required: "País es requerido",
+              validate: { notBlank: notBlank("País es requerido"), length: textLength(2, 50) },
             })}
+            maxLength={50}
             label="País:"
             invalid={!!errors.country}
             feedBack={errors.country?.message}

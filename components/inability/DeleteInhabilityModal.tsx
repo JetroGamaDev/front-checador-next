@@ -16,6 +16,7 @@ import { Entry } from "../fields";
 import { useRouter } from "next/navigation";
 import { deleteInability } from "@/app/actions/inability-actions";
 import { IDeleteInhability } from "@/lib/inhability/interface";
+import { trimFormValues, notBlank } from "@/lib/helpers";
 
 registerLocale("es", es);
 
@@ -119,14 +120,14 @@ export default function DeleteInhabilityModal({
 
                         <p className="text-muted">Registra la razón  por la cual se elimina la incapacidad</p>
 
-                        <Form onSubmit={handleSubmit(onSubmit)}>
+                        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
 
                             <Card className="rounded-4 shadow-sm mt-2">
                                 <Col md={12}>
                                     <Card.Body className="p-4">
                                         <Form.Group>
                                             <Entry
-                                                register={register("reaseonDelete", { required: "La razón es requerida" })}
+                                                register={register("reaseonDelete", { required: "La razón es requerida", validate: notBlank("La razón es requerida") })}
                                                 invalid={!!errors.reaseonDelete}
                                                 label="Razón por la cual se elimina:"
                                                 feedBack={errors.reaseonDelete?.message}

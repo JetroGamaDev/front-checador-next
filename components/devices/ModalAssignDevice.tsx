@@ -14,7 +14,7 @@ import moment from "moment";
 import { es } from "date-fns/locale";
 import { useModals } from "@/context/ModalContext";
 import { AssignDevice } from "@/app/actions/devices-actions";
-import { formatCreatedAt } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues, notBlank } from "@/lib/helpers";
 import { AssigneeType, AssigneeTypeToggle, ExternalPersonFields } from "./ExternalPerson";
 
 registerLocale("es", es);
@@ -190,7 +190,7 @@ export default function ModalAssignDevice({
                 </div>
 
 
-                <Form onSubmit={handleSubmit(onSubmit)}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
 
                     <Row className="g-3">
                         <Col md={12}>
@@ -300,7 +300,7 @@ export default function ModalAssignDevice({
                                         Locación
                                     </label>
                                     <Entry
-                                        register={register("location", { required: "Este campo es requerido" })}
+                                        register={register("location", { required: "Este campo es requerido", validate: notBlank("Este campo es requerido") })}
                                         label=""
                                         className="text-uppercase border"
                                         invalid={!!errors.location}

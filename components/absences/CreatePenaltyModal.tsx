@@ -16,6 +16,7 @@ import DatePicker, { registerLocale } from "react-datepicker";
 import { es } from "date-fns/locale";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
+import { trimFormValues, textLength } from "@/lib/helpers";
 
 registerLocale("es", es);
 
@@ -160,7 +161,7 @@ export default function CreatePenaltyComponent({
                     </span>
                 </div>
 
-                <Form onSubmit={handleSubmit(onSubmit)}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
                     <fieldset disabled={loading || isSubmitting}>
 
                         <Card className="border rounded-4 mb-3">
@@ -296,7 +297,8 @@ export default function CreatePenaltyComponent({
                                                 as="textarea"
                                                 className="border text-uppercase"
                                                 rows={3}
-                                                {...register("motive")}
+                                                {...register("motive", { validate: textLength(0, 500) })}
+                                                maxLength={500}
                                             />
                                         </Form.Group>
                                     </Col>

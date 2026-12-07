@@ -17,6 +17,7 @@ import { useForm, SubmitHandler, Controller } from "react-hook-form";
 import toast from "react-hot-toast";
 import ChangePasswordModal from "./ModalChangePassword";
 import { ImageField } from "@/components/fields/ImageField";
+import { trimFormValues, notBlank, textLength, onlyLetters, userPassword } from "@/lib/helpers";
 
 type TInputs = {
   name: string;
@@ -160,7 +161,7 @@ function UsersFormView({
       <FormView
         reverse={handleReverse}
         title={profile ? "Mi Perfil" : "Usuario"}
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}
         name={user?.name || null}
         disabled={isSubmitting}
         isDirty={isDirty}
@@ -179,7 +180,9 @@ function UsersFormView({
           <Entry
             register={register("name", {
               required: "Nombre de usuario es requerido",
+              validate: { notBlank: notBlank("Nombre de usuario es requerido"), length: textLength(2, 50), letters: onlyLetters },
             })}
+            maxLength={50}
             label="Nombre:"
             invalid={!!errors.name}
             feedBack={errors.name?.message}
@@ -188,7 +191,9 @@ function UsersFormView({
           <Entry
             register={register("lastName", {
               required: "Apellidos es requerido",
+              validate: { notBlank: notBlank("Apellidos es requerido"), length: textLength(2, 50), letters: onlyLetters },
             })}
+            maxLength={50}
             label="Apellidos:"
             invalid={!!errors.lastName}
             feedBack={errors.lastName?.message}
@@ -197,6 +202,7 @@ function UsersFormView({
           <Entry
             register={register("phone", {
               required: "Teléfono es requerido",
+              validate: notBlank("Teléfono es requerido"),
             })}
             label="Teléfono:"
             invalid={!!errors.phone}
@@ -232,11 +238,13 @@ function UsersFormView({
           <Entry
             register={register("email", {
               required: "Correo es requerido",
+              validate: { notBlank: notBlank("Correo es requerido"), length: textLength(0, 100) },
               pattern: {
                 value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
                 message: "Correo electrónico inválido",
               },
             })}
+            maxLength={100}
             label="Correo:"
             invalid={!!errors.email}
             feedBack={errors.email?.message}
@@ -246,7 +254,9 @@ function UsersFormView({
             <Entry
               register={register("password", {
                 required: "Contraseña es requerido",
+                validate: userPassword,
               })}
+              maxLength={128}
               type="password"
               label="Contraseña:"
               invalid={!!errors.password}

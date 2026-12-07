@@ -11,7 +11,7 @@ import { Controller, SubmitHandler, useForm } from "react-hook-form";
 import DatePicker from "react-datepicker";
 import moment from "moment";
 import { updatePrepayroll } from "@/app/actions/prePayroll-actions";
-import { formatCreatedAt } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues } from "@/lib/helpers";
 import { useRouter } from "next/navigation";
 import { es } from "date-fns/locale";
 import { registerLocale } from "react-datepicker";
@@ -156,7 +156,7 @@ export default function UpdateModal({
                     </Badge>
                 </div>
 
-                <Form onSubmit={handleSubmit(onSubmit)}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
 
                     <Card className="border rounded-4 mb-4">
                         <Card.Body>

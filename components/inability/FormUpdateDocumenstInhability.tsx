@@ -14,6 +14,7 @@ import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
 import { IdocumentsInability } from "@/lib/inhability/interface";
 import DateButton from "./DatePickerHelper";
+import { trimFormValues, notBlank } from "@/lib/helpers";
 
 registerLocale("es", es);
 
@@ -154,7 +155,7 @@ export default function FormUpdateDocumenstInhability({
                 />
             </ConditionalRender>
 
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
                 <div className="p-2 mt-4">
 
                     {/* Header */}
@@ -188,6 +189,7 @@ export default function FormUpdateDocumenstInhability({
                                         isInvalid={!!errors.folio}
                                         {...register("folio", {
                                             required: "El folio es obligatorio",
+                                            validate: notBlank("El folio es obligatorio"),
                                         })}
                                     />
                                     <BForm.Control.Feedback

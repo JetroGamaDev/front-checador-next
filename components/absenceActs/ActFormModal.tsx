@@ -6,7 +6,7 @@ import { Alert, Button, Card, Col, Form, Row } from "react-bootstrap";
 import { SubmitHandler, useForm, UseFormRegister } from "react-hook-form";
 import { createAbsenceAct, updateAbsenceAct } from "@/app/actions/absenceActs-actions";
 import { useModals } from "@/context/ModalContext";
-import { formatCreatedAt } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues } from "@/lib/helpers";
 import { Employee } from "@/lib/definitions";
 import { IAbsenceAct, IAbsenceActFields } from "@/lib/absenceActs/interface";
 import ConditionalRender from "../ConditionalRender";
@@ -221,7 +221,7 @@ export default function ActFormModal({
                         </Card.Body>
                     </Card>
 
-                    <Form onSubmit={handleSubmit(onSubmit)} noValidate>
+                    <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))} noValidate>
                         {/* El formulario también trae los testigos; ActFieldsForm solo usa los campos del acta */}
                         <ActFieldsForm
                             register={register as unknown as UseFormRegister<IAbsenceActFields>}

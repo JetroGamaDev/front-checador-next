@@ -12,6 +12,7 @@ import { Button, Form, Modal } from "react-bootstrap";
 import { useForm, SubmitHandler } from "react-hook-form";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
+import { trimFormValues } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -131,7 +132,7 @@ function ApproveVacationLeaderModal({
         <Modal.Header closeButton>
           <Modal.Title>Aprobación de vacaciones</Modal.Title>
         </Modal.Header>
-        <Form onSubmit={handleSubmit(onSubmit)}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
           <Modal.Body>
             <Form.Group className="mb-2 d-flex gap-3">
               <Form.Check

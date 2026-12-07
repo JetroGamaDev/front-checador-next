@@ -12,6 +12,7 @@ import { useState } from "react";
 import { sendSignatureOverTime } from "@/app/actions/overtime-actions";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
+import { trimFormValues } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -125,7 +126,7 @@ function SignatureDohModal({
                 <Modal.Header closeButton>
                     <Modal.Title>Firma de enterado</Modal.Title>
                 </Modal.Header>
-                <Form onSubmit={handleSubmit(onSubmit)}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
                     <Modal.Body>
                         <Form.Group>
                             <Form.Label className="fw-semibold">

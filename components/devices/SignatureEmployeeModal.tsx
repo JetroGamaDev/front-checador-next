@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Form, Modal } from "react-bootstrap";
 import { useForm, SubmitHandler } from "react-hook-form";
+import { trimFormValues } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -121,7 +122,7 @@ function SignatureEmployeeModal({
         <Modal.Header closeButton>
           <Modal.Title>Firma del Empleado</Modal.Title>
         </Modal.Header>
-        <Form onSubmit={handleSubmit(onSubmit)}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
           <Modal.Body>
             <Form.Group className="mb-2">
               <SignatureInput

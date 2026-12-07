@@ -20,6 +20,7 @@ import ActWitnessesFields, {
     witnessIds,
     witnessRules,
 } from "./ActWitnessesFields";
+import { trimFormValues } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -98,7 +99,7 @@ export default function ActRefusalModal({
                         Esta acta se creó sin testigos de asistencia. Escoge a 4 empleados distintos para registrar la negativa; se agregarán sus recuadros de firma.
                     </p>
 
-                    <Form onSubmit={handleSubmit(onSubmit)} noValidate>
+                    <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))} noValidate>
                         <ActWitnessesFields
                             control={control}
                             registerField={(field) => register(field, witnessRules(field, () => getValues()))}

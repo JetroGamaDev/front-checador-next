@@ -16,6 +16,7 @@ import Loading from "@/components/LoadingSpinner";
 import { useRouter } from "next/navigation";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
+import { trimFormValues } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -605,7 +606,7 @@ export default function ConfigSystemUpdate({
       </ConditionalRender>
 
       <Card className="border-0 shadow-sm">
-        <Form onSubmit={handleSubmit(onSubmit)}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
           <fieldset disabled={isSubmitting || loading}>
             <Card.Body>
               <div className="d-flex align-items-start justify-content-between gap-3">

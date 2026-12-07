@@ -14,6 +14,7 @@ import { loadAvatar, updateUser } from "@/app/actions/user-actions";
 import { useRouter } from "next/navigation";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
+import { trimFormValues, notBlank, textLength, onlyLetters } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -159,7 +160,7 @@ export default function FormUpdateProfile({
           </span>
         </div>
 
-        <Form onSubmit={handleSubmit(onSubmit)}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
           <fieldset disabled={loading || isSubmitting}>
 
             <Card className="border rounded-4 mb-3">
@@ -191,7 +192,8 @@ export default function FormUpdateProfile({
                 <Row className="g-3">
                   <Col md={6}>
                     <Entry
-                      register={register("name", { required: "Nombre requerido" })}
+                      register={register("name", { required: "Nombre requerido", validate: { notBlank: notBlank("Nombre requerido"), length: textLength(2, 50), letters: onlyLetters } })}
+                      maxLength={50}
                       label="Nombre:"
                       invalid={!!errors.name}
                       feedBack={errors.name?.message}
@@ -201,7 +203,8 @@ export default function FormUpdateProfile({
 
                   <Col md={6}>
                     <Entry
-                      register={register("lastName", { required: "Apellidos requeridos" })}
+                      register={register("lastName", { required: "Apellidos requeridos", validate: { notBlank: notBlank("Apellidos requeridos"), length: textLength(2, 50), letters: onlyLetters } })}
+                      maxLength={50}
                       label="Apellidos:"
                       invalid={!!errors.lastName}
                       feedBack={errors.lastName?.message}
@@ -213,11 +216,13 @@ export default function FormUpdateProfile({
                     <Entry
                       register={register("email", {
                         required: "Correo requerido",
+                        validate: { notBlank: notBlank("Correo requerido"), length: textLength(0, 100) },
                         pattern: {
                           value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
                           message: "Correo electrónico inválido",
                         },
                       })}
+                      maxLength={100}
                       label="Correo:"
                       invalid={!!errors.email}
                       feedBack={errors.email?.message}
@@ -228,7 +233,7 @@ export default function FormUpdateProfile({
 
                   <Col md={6}>
                     <Entry
-                      register={register("phone", { required: "Teléfono requerido" })}
+                      register={register("phone", { required: "Teléfono requerido", validate: notBlank("Teléfono requerido") })}
                       label="Teléfono:"
                       invalid={!!errors.phone}
                       feedBack={errors.phone?.message as string}

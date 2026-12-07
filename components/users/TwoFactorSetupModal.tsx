@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import ErrorOverlay from "@/components/ErrorOverlay";
 import SuccessOverlay from "@/components/SuccessOverlay";
 import { QRCodeSVG } from "qrcode.react";
+import { trimFormValues } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -122,7 +123,7 @@ function TwoFactorSetupModal({ onHide }: ModalBasicProps) {
         </div>
 
         <ConditionalRender cond={!!setupData}>
-          <Form onSubmit={handleSubmit(onSubmit)}>
+          <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
             <fieldset disabled={isSubmitting}>
 
               <Card className="border rounded-4 mb-3">

@@ -17,6 +17,7 @@ import { Entry, RelationField } from "../fields";
 import { formatDate } from "date-fns";
 import moment from "moment-timezone";
 import { Constancy, typeOfPenalty } from "@/lib/constancy/interface";
+import { trimFormValues, notBlank, textLength } from "@/lib/helpers";
 
 
 const DEFAULT_VALUES: Constancy = {
@@ -192,7 +193,7 @@ export default function CreateConstancyComponent({
                 <Loading message="Guardando..." />
             </ConditionalRender>
 
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
                 <fieldset disabled={isSubmitting || loading}>
                     <div className="d-flex justify-content-between align-items-center m-4 ms-0">
                         <h1 className="mb-0">Crear constancia</h1>
@@ -285,7 +286,8 @@ export default function CreateConstancyComponent({
                                 as={"textarea"}
                                 rows={5}
                                 className="w-full"
-                                register={register("sceneOfTheEvents", { required: true })}
+                                register={register("sceneOfTheEvents", { required: true, validate: { notBlank: notBlank(), length: textLength(3, 300) } })}
+                                maxLength={300}
                                 label="Lugar de los hechos:"
                                 invalid={!!errors.sceneOfTheEvents}
                             />
@@ -547,7 +549,8 @@ export default function CreateConstancyComponent({
                                 as={"textarea"}
                                 rows={5}
                                 className="w-full"
-                                register={register("tableOfContents")}
+                                register={register("tableOfContents", { validate: textLength(0, 300) })}
+                                maxLength={300}
                                 label="Índice del reglamento:"
                                 invalid={!!errors.tableOfContents}
                             />

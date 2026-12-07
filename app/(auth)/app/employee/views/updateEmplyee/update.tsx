@@ -32,7 +32,7 @@ import SuccessOverlay from "@/components/SuccessOverlay";
 import ErrorOverlay from "@/components/ErrorOverlay";
 import DatePicker from "react-datepicker";
 import moment from "moment";
-import { formatCreatedAt } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues, notBlank, textLength, matches } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -332,7 +332,7 @@ export default function FormUpdateEmployee({
           </span>
         </div>
 
-        <Form onSubmit={handleSubmit(onSubmit, onError)}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onError)}>
           <fieldset disabled={loading || isSubmitting}>
             <FormBook dKey="personalInfo">
 
@@ -349,7 +349,8 @@ export default function FormUpdateEmployee({
                     <Row className="g-3">
                       <Col md={6}>
                         <Entry
-                          register={register("name", { required: "Nombre requerido" })}
+                          register={register("name", { required: "Nombre requerido", validate: { notBlank: notBlank("Nombre requerido"), length: textLength(2, 100) } })}
+                          maxLength={100}
                           label="Nombre:"
                           invalid={!!errors.name}
                           feedBack={errors.name?.message}
@@ -358,7 +359,8 @@ export default function FormUpdateEmployee({
                       </Col>
                       <Col md={6}>
                         <Entry
-                          register={register("lastName", { required: "Apellidos requeridos" })}
+                          register={register("lastName", { required: "Apellidos requeridos", validate: { notBlank: notBlank("Apellidos requeridos"), length: textLength(2, 100) } })}
+                          maxLength={100}
                           label="Apellidos:"
                           invalid={!!errors.lastName}
                           feedBack={errors.lastName?.message}
@@ -367,7 +369,8 @@ export default function FormUpdateEmployee({
                       </Col>
                       <Col md={6}>
                         <Entry
-                          register={register("nationality", { required: "Nacionalidad requerida" })}
+                          register={register("nationality", { required: "Nacionalidad requerida", validate: { notBlank: notBlank("Nacionalidad requerida"), length: textLength(2, 50) } })}
+                          maxLength={50}
                           label="Nacionalidad:"
                           invalid={!!errors.nationality}
                           feedBack={errors.nationality?.message}
@@ -467,7 +470,7 @@ export default function FormUpdateEmployee({
                       </Col>
                       <Col md={6}>
                         <Entry
-                          register={register("phonePersonal", { required: "Celular requerido" })}
+                          register={register("phonePersonal", { required: "Celular requerido", validate: notBlank("Celular requerido") })}
                           label="Celular:"
                           invalid={!!errors.phonePersonal}
                           feedBack={errors.phonePersonal?.message}
@@ -495,7 +498,8 @@ export default function FormUpdateEmployee({
                     <Row className="g-3">
                       <Col md={8}>
                         <Entry
-                          register={register("address.street", { required: "Calle requerida" })}
+                          register={register("address.street", { required: "Calle requerida", validate: { notBlank: notBlank("Calle requerida"), length: textLength(2, 200) } })}
+                          maxLength={200}
                           label="Calle:"
                           invalid={!!errors.address?.street}
                           feedBack={errors.address?.street?.message}
@@ -504,7 +508,8 @@ export default function FormUpdateEmployee({
                       </Col>
                       <Col md={4}>
                         <Entry
-                          register={register("address.numberOut", { required: "No. exterior requerido" })}
+                          register={register("address.numberOut", { required: "No. exterior requerido", validate: { notBlank: notBlank("No. exterior requerido"), length: textLength(0, 20) } })}
+                          maxLength={20}
                           label="No. Exterior:"
                           invalid={!!errors.address?.numberOut}
                           feedBack={errors.address?.numberOut?.message}
@@ -513,14 +518,16 @@ export default function FormUpdateEmployee({
                       </Col>
                       <Col md={4}>
                         <Entry
-                          register={register("address.numberIn")}
+                          register={register("address.numberIn", { validate: textLength(0, 20) })}
+                          maxLength={20}
                           label="No. Interior:"
                           className="border"
                         />
                       </Col>
                       <Col md={4}>
                         <Entry
-                          register={register("address.neighborhood", { required: "Colonia requerida" })}
+                          register={register("address.neighborhood", { required: "Colonia requerida", validate: { notBlank: notBlank("Colonia requerida"), length: textLength(2, 100) } })}
+                          maxLength={100}
                           label="Colonia:"
                           invalid={!!errors.address?.neighborhood}
                           feedBack={errors.address?.neighborhood?.message}
@@ -529,7 +536,8 @@ export default function FormUpdateEmployee({
                       </Col>
                       <Col md={4}>
                         <Entry
-                          register={register("address.zipCode", { required: "C.P. requerido" })}
+                          register={register("address.zipCode", { required: "C.P. requerido", validate: { notBlank: notBlank("C.P. requerido"), format: matches(/^\d{4,10}$/, "El C.P. debe tener de 4 a 10 dígitos") } })}
+                          maxLength={10}
                           label="C.P.:"
                           invalid={!!errors.address?.zipCode}
                           feedBack={errors.address?.zipCode?.message}
@@ -538,14 +546,16 @@ export default function FormUpdateEmployee({
                       </Col>
                       <Col md={6}>
                         <Entry
-                          register={register("address.municipality")}
+                          register={register("address.municipality", { validate: textLength(2, 100) })}
+                          maxLength={100}
                           label="Municipio:"
                           className="border text-uppercase"
                         />
                       </Col>
                       <Col md={6}>
                         <Entry
-                          register={register("address.state", { required: "Estado requerido" })}
+                          register={register("address.state", { required: "Estado requerido", validate: { notBlank: notBlank("Estado requerido"), length: textLength(2, 100) } })}
+                          maxLength={100}
                           label="Estado:"
                           invalid={!!errors.address?.state}
                           feedBack={errors.address?.state?.message}
@@ -554,7 +564,8 @@ export default function FormUpdateEmployee({
                       </Col>
                       <Col md={12}>
                         <Entry
-                          register={register("address.country", { required: "País requerido" })}
+                          register={register("address.country", { required: "País requerido", validate: { notBlank: notBlank("País requerido"), length: textLength(2, 100) } })}
+                          maxLength={100}
                           label="País:"
                           invalid={!!errors.address?.country}
                           feedBack={errors.address?.country?.message}
@@ -575,7 +586,8 @@ export default function FormUpdateEmployee({
                     <Row className="g-3">
                       <Col md={6}>
                         <Entry
-                          register={register("socialSecurityNumber", { required: "NSS requerido" })}
+                          register={register("socialSecurityNumber", { required: "NSS requerido", validate: { notBlank: notBlank("NSS requerido"), format: matches(/^\d{11}$/, "El NSS debe tener exactamente 11 dígitos") } })}
+                          maxLength={11}
                           label="NSS:"
                           invalid={!!errors.socialSecurityNumber}
                           feedBack={errors.socialSecurityNumber?.message}
@@ -584,7 +596,7 @@ export default function FormUpdateEmployee({
                       </Col>
                       <Col md={3}>
                         <Entry
-                          register={register("rfc", { required: "RFC requerido" })}
+                          register={register("rfc", { required: "RFC requerido", validate: notBlank("RFC requerido") })}
                           label="R.F.C.:"
                           invalid={!!errors.rfc}
                           feedBack={errors.rfc?.message}
@@ -593,7 +605,7 @@ export default function FormUpdateEmployee({
                       </Col>
                       <Col md={3}>
                         <Entry
-                          register={register("curp", { required: "CURP requerido" })}
+                          register={register("curp", { required: "CURP requerido", validate: notBlank("CURP requerido") })}
                           label="CURP:"
                           invalid={!!errors.curp}
                           feedBack={errors.curp?.message}
@@ -627,13 +639,13 @@ export default function FormUpdateEmployee({
                       </Col>
                       */}
                       <Col md={6}>
-                        <Entry register={register("healthStatus")} label="Estado de salud:" className="border text-uppercase" />
+                        <Entry register={register("healthStatus", { validate: textLength(0, 200) })} maxLength={200} label="Estado de salud:" className="border text-uppercase" />
                       </Col>
                       <Col md={6}>
-                        <Entry register={register("education")} label="Formación académica:" className="border text-uppercase" />
+                        <Entry register={register("education", { validate: textLength(0, 300) })} maxLength={300} label="Formación académica:" className="border text-uppercase" />
                       </Col>
                       <Col md={6}>
-                        <Entry register={register("skills")} label="Habilidades:" className="border text-uppercase" />
+                        <Entry register={register("skills", { validate: textLength(0, 500) })} maxLength={500} label="Habilidades:" className="border text-uppercase" />
                       </Col>
                       <Col md={6}>
                         <Entry register={register("sons")} label="Hijos:" className="border" />
@@ -648,7 +660,8 @@ export default function FormUpdateEmployee({
                             as="textarea"
                             rows={5}
                             className="border text-uppercase"
-                            {...register("comments")}
+                            {...register("comments", { validate: textLength(0, 1000) })}
+                            maxLength={1000}
                           />
                         </Form.Group>
                       </Col>
@@ -746,7 +759,7 @@ export default function FormUpdateEmployee({
                     <Row className="g-3">
                       <Col md={6}>
                         <Entry
-                          register={register("idCheck", { required: "ID checador requerido" })}
+                          register={register("idCheck", { required: "ID checador requerido", validate: notBlank("ID checador requerido") })}
                           label="ID Checador:"
                           invalid={!!errors.idCheck}
                           feedBack={errors.idCheck?.message}
@@ -755,7 +768,13 @@ export default function FormUpdateEmployee({
                       </Col>
                       <Col md={6}>
                         <Entry
-                          register={register("passwordCheck", { required: "Contraseña requerida" })}
+                          register={register("passwordCheck", {
+                            required: "Contraseña requerida",
+                            // 0 = empleado sin contraseña capturada (así llega del back): no bloquea editar sus otros datos
+                            validate: (v) => Number(v) === 0
+                              || matches(/^[1-9]\d{3}$/, "La contraseña de checador debe tener 4 dígitos y no empezar con 0")(v),
+                          })}
+                          maxLength={4}
                           label="Contraseña de checador:"
                           invalid={!!errors.passwordCheck}
                           feedBack={errors.passwordCheck?.message}
@@ -836,7 +855,8 @@ export default function FormUpdateEmployee({
                       </Col>
                       <Col md={12}>
                         <Entry
-                          register={register("scheduleDescription")}
+                          register={register("scheduleDescription", { validate: textLength(0, 500) })}
+                          maxLength={500}
                           label="Descripción del horario:"
                           className="border"
                         />
@@ -882,10 +902,10 @@ export default function FormUpdateEmployee({
                         <Entry register={register("dischargeReason")} label="Motivo de la baja:" className="border" />
                       </Col> */}
                       <Col md={6}>
-                        <Entry register={register("keyCONTPAQi")} label="keyCONTPAQi:" className="border" />
+                        <Entry register={register("keyCONTPAQi", { validate: textLength(0, 50) })} maxLength={50} label="keyCONTPAQi:" className="border" />
                       </Col>
                       <Col md={6}>
-                        <Entry register={register("keyAspelNOI")} label="keyAspelNOI:" className="border" />
+                        <Entry register={register("keyAspelNOI", { validate: textLength(0, 50) })} maxLength={50} label="keyAspelNOI:" className="border" />
                       </Col>
                     </Row>
                   </Card.Body>

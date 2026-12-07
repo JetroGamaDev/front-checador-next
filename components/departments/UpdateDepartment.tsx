@@ -16,6 +16,7 @@ import { Button, Card, Col, Form, Row } from "react-bootstrap";
 import { SubmitHandler, useForm } from "react-hook-form";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
+import { trimFormValues, notBlank, textLength, onlyLetters } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -141,7 +142,7 @@ export default function FormUpdateDepartment({
           </span>
         </div>
 
-        <Form onSubmit={handleSubmit(onSubmit)}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
           <fieldset disabled={loading || isSubmitting}>
 
             <Card className="border rounded-4 mb-3">
@@ -156,7 +157,9 @@ export default function FormUpdateDepartment({
                     <Entry
                       register={register("nameDepartment", {
                         required: "Este campo es requerido",
+                        validate: { notBlank: notBlank("Este campo es requerido"), length: textLength(2, 50), letters: onlyLetters },
                       })}
+                      maxLength={50}
                       label="Nombre:"
                       invalid={!!errors.nameDepartment}
                       feedBack={errors.nameDepartment?.message}
@@ -166,7 +169,8 @@ export default function FormUpdateDepartment({
 
                   <Col md={12}>
                     <Entry
-                      register={register("description")}
+                      register={register("description", { validate: textLength(0, 50) })}
+                      maxLength={50}
                       label="Descripción:"
                       invalid={!!errors.description}
                       feedBack={errors.description?.message}

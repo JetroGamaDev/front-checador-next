@@ -13,6 +13,7 @@ import { Button, Card, Col, Form } from "react-bootstrap";
 import { RelationField } from "../fields";
 import { EntryNumber } from "../fields/EntryFieldNumber";
 import { createBonusHomeOffice } from "@/app/actions/bonusHO-actions";
+import { trimFormValues } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -104,7 +105,7 @@ export default function CreateBonusHomeOfficeModal({
                     </span>
                 </div>
 
-                <Form onSubmit={handleSubmit(onSubmit)}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
 
                     <Card className="border-0">
                         <Col md={12}>

@@ -286,11 +286,11 @@ export default function VisitorsClient({
         <>
             {/* Modales antes de los avisos en el DOM: "Registrando..." y el resultado quedan encima (mismo zIndex) */}
             {showEntry && (
-                <VisitorEntryModal onClose={() => setShowEntry(false)} onSubmit={handleEntry} />
+                <VisitorEntryModal onClose={() => setShowEntry(false)} onSubmit={handleEntry} saving={feedback === "loading"} />
             )}
 
             {exitVisitor && (
-                <VisitorExitModal visitor={exitVisitor} onClose={() => setExitVisitor(null)} onSubmit={handleExit} />
+                <VisitorExitModal visitor={exitVisitor} onClose={() => setExitVisitor(null)} onSubmit={handleExit} saving={feedback === "loading"} />
             )}
 
             {signatures && (

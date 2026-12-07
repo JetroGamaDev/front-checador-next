@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Form, Modal } from "react-bootstrap";
 import { useForm, SubmitHandler } from "react-hook-form";
+import { trimFormValues } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -137,7 +138,7 @@ function SignatureDohModal({
         <Modal.Header closeButton>
           <Modal.Title>Aprobación de permiso</Modal.Title>
         </Modal.Header>
-        <Form onSubmit={handleSubmit(onSubmit)}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
           <Modal.Body>
             <Form.Check
               {...register("status", { required: true })}

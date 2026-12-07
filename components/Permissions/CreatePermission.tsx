@@ -24,7 +24,7 @@ import ErrorOverlay from "../ErrorOverlay";
 import DatePicker, { registerLocale } from "react-datepicker";
 import moment from "moment";
 import { es } from "date-fns/locale";
-import { formatCreatedAt } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues, notBlank } from "@/lib/helpers";
 
 registerLocale("es", es);
 
@@ -586,7 +586,7 @@ export default function CreatePermissionComponent({
       <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
         <Row className="m-2">
           <Col xs={12}>
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
               <fieldset disabled={loading}>
                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
                   <div>
@@ -750,7 +750,7 @@ export default function CreatePermissionComponent({
                             <Col md={12}>
                               <Entry
                                 label="Descripción del motivo:"
-                                register={register("motive", { required: true })}
+                                register={register("motive", { required: true, validate: notBlank() })}
                                 invalid={!!errors.motive}
                                 className="border text-uppercase"
                               />

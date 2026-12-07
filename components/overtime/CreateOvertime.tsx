@@ -20,7 +20,7 @@ import { EmployeeRef, IConfigSystem } from "@/app/actions/configSystem-actions";
 import { findEmployeeById } from "@/app/actions/employee-actions";
 import DatePicker from "react-datepicker";
 import moment from "moment";
-import { formatCreatedAt } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues, notBlank } from "@/lib/helpers";
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
@@ -446,7 +446,7 @@ export default function CreateOvertimeComponent({
             <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
                 <Row className="m-2">
                     <Col xs={12}>
-                        <Form onSubmit={handleSubmit(onSubmit)}>
+                        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
                             <fieldset disabled={isSubmitting}>
                                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-sm-center gap-3 mb-4">
                                     <div>
@@ -549,7 +549,7 @@ export default function CreateOvertimeComponent({
 
                                                         <Col md={12}>
                                                             <Entry
-                                                                register={register("motive", { required: "El motivo es requerido" })}
+                                                                register={register("motive", { required: "El motivo es requerido", validate: notBlank("El motivo es requerido") })}
                                                                 label="Motivo:"
                                                                 type="text"
                                                                 invalid={!!errors.motive}

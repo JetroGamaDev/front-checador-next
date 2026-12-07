@@ -17,6 +17,7 @@ import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
+import { trimFormValues, notBlank, textLength, onlyLetters, userPassword } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -153,7 +154,7 @@ export default function CreateUserComponent({
       <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
         <Row className="m-2">
           <Col xs={12} md={12} lg={12}>
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
               <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
                 <div>
                   <h1 className="mb-1">Crear Usuario</h1>
@@ -211,7 +212,9 @@ export default function CreateUserComponent({
                             <Entry
                               register={register("name", {
                                 required: "Nombre de usuario es requerido",
+                                validate: { notBlank: notBlank("Nombre de usuario es requerido"), length: textLength(2, 50), letters: onlyLetters },
                               })}
+                              maxLength={50}
                               label="Nombre:"
                               invalid={!!errors.name}
                               feedBack={errors.name?.message}
@@ -223,7 +226,9 @@ export default function CreateUserComponent({
                             <Entry
                               register={register("lastName", {
                                 required: "Apellidos es requerido",
+                                validate: { notBlank: notBlank("Apellidos es requerido"), length: textLength(2, 50), letters: onlyLetters },
                               })}
+                              maxLength={50}
                               label="Apellidos:"
                               invalid={!!errors.lastName}
                               feedBack={errors.lastName?.message}
@@ -235,6 +240,7 @@ export default function CreateUserComponent({
                             <Entry
                               register={register("phone", {
                                 required: "Teléfono es requerido",
+                                validate: notBlank("Teléfono es requerido"),
                               })}
                               label="Teléfono:"
                               invalid={!!errors.phone}
@@ -274,11 +280,13 @@ export default function CreateUserComponent({
                             <Entry
                               register={register("email", {
                                 required: "Correo es requerido",
+                                validate: { notBlank: notBlank("Correo es requerido"), length: textLength(0, 100) },
                                 pattern: {
                                   value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
                                   message: "Correo electrónico inválido",
                                 },
                               })}
+                              maxLength={100}
                               label="Correo:"
                               invalid={!!errors.email}
                               feedBack={errors.email?.message}
@@ -291,7 +299,9 @@ export default function CreateUserComponent({
                             <Entry
                               register={register("password", {
                                 required: "Contraseña es requerida",
+                                validate: userPassword,
                               })}
+                              maxLength={128}
                               type={showPassword ? "text" : "password"}
                               label="Contraseña:"
                               invalid={!!errors.password}

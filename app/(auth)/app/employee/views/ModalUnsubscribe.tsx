@@ -8,6 +8,7 @@ import { ModalBasicProps } from "@/lib/definitions";
 import { Modal, Form, Button, Spinner } from "react-bootstrap";
 import { useForm, SubmitHandler } from "react-hook-form";
 import toast from "react-hot-toast";
+import { trimFormValues, notBlank } from "@/lib/helpers";
 
 function ModalUnsubscribe({
   show,
@@ -58,7 +59,7 @@ function ModalUnsubscribe({
   };
 
   const handleUnsubscribe = () => {
-    modalConfirm("Confirma la baja del Empleado", handleSubmit(onSubmit));
+    modalConfirm("Confirma la baja del Empleado", handleSubmit((values) => onSubmit(trimFormValues(values))));
   };
 
   return (
@@ -81,6 +82,7 @@ function ModalUnsubscribe({
                 as="textarea"
                 register={register("dischargeReason", {
                   required: "Es necesario un motivo de baja",
+                  validate: notBlank("Es necesario un motivo de baja"),
                 })}
                 label="Motivo de la baja:"
                 invalid={!!errors.dischargeReason}

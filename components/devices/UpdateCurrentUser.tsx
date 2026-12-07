@@ -12,6 +12,7 @@ import { useModals } from "@/context/ModalContext";
 import { updateCurrentUser } from "@/app/actions/devices-actions";
 import { Entry } from "../fields";
 import { EMPTY_EXTERNAL_PERSON, ExternalPersonFields } from "./ExternalPerson";
+import { trimFormValues } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -144,7 +145,7 @@ export default function UpdateCurrentUser({
                 </div>
             </div>
 
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
                 {/* DATOS BASICOS */}
 
 

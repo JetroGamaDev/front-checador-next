@@ -12,6 +12,7 @@ import { Button, Form, Modal } from "react-bootstrap";
 import { useForm, SubmitHandler } from "react-hook-form";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
+import { trimFormValues } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -134,7 +135,7 @@ function SignatureVacationDohModal({
         <Modal.Header closeButton>
           <Modal.Title>Aprobación de permiso</Modal.Title>
         </Modal.Header>
-        <Form onSubmit={handleSubmit(onSubmit)}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
           <Modal.Body>
             <Form.Check
               {...register("status", { required: true })}

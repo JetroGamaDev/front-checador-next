@@ -19,6 +19,7 @@ import {
   Spinner,
 } from "react-bootstrap";
 import { useForm, SubmitHandler } from "react-hook-form";
+import { trimFormValues } from "@/lib/helpers";
 
 type TInputs = {
   status: string;
@@ -108,7 +109,7 @@ function ModifyModalForm({
       size="sm"
     >
       <Modal.Body>
-        <Form onSubmit={handleSubmit(onSubmit)}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
           {loading ? (
             <Row style={{ height: "200px" }}>
               <Col md="12" className="text-center h-100 align-content-center">

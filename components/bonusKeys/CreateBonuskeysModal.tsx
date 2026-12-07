@@ -12,6 +12,7 @@ import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
 import ErrorOverlay from "../ErrorOverlay";
 import SuccessOverlay from "../SuccessOverlay";
+import { trimFormValues, notBlank } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -105,7 +106,7 @@ export default function CreateBonuskeysModal({
                     </span>
                 </div>
 
-                <Form onSubmit={handleSubmit(onSubmit)}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
 
                     <Card className="border-0">
                         <Col md={12}>
@@ -140,7 +141,7 @@ export default function CreateBonuskeysModal({
                                             Locación:
                                         </label>
                                         <Entry
-                                            register={register("location", { required: "Este campo es requerido" })}
+                                            register={register("location", { required: "Este campo es requerido", validate: notBlank("Este campo es requerido") })}
                                             label=""
                                             className="text-uppercase border"
                                             invalid={!!errors.location}

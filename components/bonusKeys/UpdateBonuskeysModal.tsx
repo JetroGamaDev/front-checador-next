@@ -13,6 +13,7 @@ import { Entry } from "../fields";
 import { EntryNumber } from "../fields/EntryFieldNumber";
 import { updateBonusKeys } from "@/app/actions/bonusKeys-actions";
 import { useModals } from "@/context/ModalContext";
+import { trimFormValues, notBlank } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -122,7 +123,7 @@ export default function UpdateBonusKeys({
                     </span>
                 </div>
 
-                <Form onSubmit={handleSubmit(onSubmit)}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
 
                     <Card className="border-0">
                         <Col md={12}>
@@ -135,7 +136,7 @@ export default function UpdateBonusKeys({
                                             Locación:
                                         </label>
                                         <Entry
-                                            register={register("location", { required: "Este campo es requerido" })}
+                                            register={register("location", { required: "Este campo es requerido", validate: notBlank("Este campo es requerido") })}
                                             label=""
                                             className="text-uppercase border"
                                             invalid={!!errors.location}

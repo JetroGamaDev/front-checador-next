@@ -16,7 +16,7 @@ import ErrorOverlay from "../ErrorOverlay";
 import { es } from "date-fns/locale";
 import DatePicker, { registerLocale } from "react-datepicker";
 import moment from "moment";
-import { formatCreatedAt } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues, notBlank } from "@/lib/helpers";
 import { compressPdf } from "@/lib/compressPdf";
 
 registerLocale("es", es);
@@ -261,7 +261,7 @@ export default function CreateInabilityComponent({
       <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
         <Row className="m-2">
           <Col xs={12}>
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
               <fieldset disabled={isSubmitting || loading}>
                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
                   <div>
@@ -582,6 +582,7 @@ export default function CreateInabilityComponent({
                               <Entry
                                 register={register("folio", {
                                   required: true,
+                                  validate: notBlank(),
                                 })}
                                 label="Folio CITT:"
                                 className="text-uppercase border"

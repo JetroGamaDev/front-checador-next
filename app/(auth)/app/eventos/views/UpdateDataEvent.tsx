@@ -13,6 +13,7 @@ import { ActionResponse, ModalBasicProps } from "@/lib/definitions";
 import { useCallback, useEffect, useState } from "react";
 import { Button, Form, Spinner } from "react-bootstrap";
 import { useForm, SubmitHandler } from "react-hook-form";
+import { trimFormValues } from "@/lib/helpers";
 
 type TInputs = {
   status: string;
@@ -95,7 +96,7 @@ function FormUpdateEvent({
         <Loading message="Cargando..." />
       </ConditionalRender>
 
-      <Form onSubmit={handleSubmit(onSubmit)}>
+      <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
         <fieldset disabled={isSubmitting || loading}>
           <FieldGroupFluid>
             <FieldSelect

@@ -12,6 +12,7 @@ import { useRef, useState } from "react";
 import { Button, Card, Col, Form, Row } from "react-bootstrap";
 import { Entry, FieldSelect } from "../fields";
 import { useModals } from "@/context/ModalContext";
+import { trimFormValues, notBlank } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -141,7 +142,7 @@ export default function FormUpdateAbsence({
                 />
             </ConditionalRender>
 
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
                 <div className="p-2 mt-4">
 
                     {/* Header */}
@@ -181,7 +182,7 @@ export default function FormUpdateAbsence({
 
                                 <Col md={12}>
                                     <Entry
-                                        register={register("motiveJustify", { required: "El motivo es requerido" })}
+                                        register={register("motiveJustify", { required: "El motivo es requerido", validate: notBlank("El motivo es requerido") })}
                                         label="Motivo:"
                                         invalid={!!errors.motiveJustify}
                                         feedBack={errors.motiveJustify?.message}

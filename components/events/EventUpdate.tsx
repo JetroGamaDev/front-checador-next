@@ -13,7 +13,7 @@ import { useModals } from "@/context/ModalContext";
 import { fetchChecadorStatus, fetchChecadorTypes } from "@/app/actions/eventos-actions";
 import DatePicker from "react-datepicker";
 import moment from "moment-timezone";
-import { formatDateHours } from "@/lib/helpers";
+import { formatDateHours, trimFormValues } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -192,7 +192,7 @@ export default function FormUpdateEvent({
                 />
             </ConditionalRender>
 
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
                 <div className="p-2 mt-4">
 
                     <div className="d-flex align-items-center justify-content-between mb-4">

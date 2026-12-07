@@ -17,6 +17,7 @@ import {
 import { useForm, SubmitHandler } from "react-hook-form";
 import Image from "next/image";
 import Link from "next/link";
+import { trimFormValues, notBlank } from "@/lib/helpers";
 
 
 type TInputs = {
@@ -105,13 +106,13 @@ function FormLogin() {
             </div>
 
             <Form
-              onSubmit={handleSubmit(onSubmit)}
+              onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}
               className="card shadow-lg border-0 rounded-4"
             >
               <fieldset className="card-body p-4" disabled={isSubmitting}>
                 <Form.FloatingLabel label="Usuario" className="mb-3">
                   <Form.Control
-                    {...register("email", { required: "Este campo es requerido" })}
+                    {...register("email", { required: "Este campo es requerido", validate: notBlank("Este campo es requerido") })}
                     placeholder="Usuario"
                     type="text"
                     autoComplete="off"

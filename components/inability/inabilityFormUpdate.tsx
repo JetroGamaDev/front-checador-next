@@ -18,6 +18,7 @@ import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
 import { IInability } from "@/lib/inhability/interface";
 import { compressPdf } from "@/lib/compressPdf";
+import { trimFormValues, notBlank } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -242,7 +243,7 @@ export default function FormUpdateInability({
           </span>
         </div>
 
-        <Form onSubmit={handleSubmit(onSubmit)}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
           <fieldset disabled={loading || isSubmitting}>
 
             <Card className="border rounded-4 mb-3">
@@ -366,7 +367,7 @@ export default function FormUpdateInability({
 
                   <Col md={6}>
                     <Entry
-                      register={register("folio", { required: true })}
+                      register={register("folio", { required: true, validate: notBlank() })}
                       label="Folio CITT:"
                       className="text-uppercase border"
                       invalid={!!errors.folio}

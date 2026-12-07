@@ -13,6 +13,7 @@ import moment from "moment-timezone";
 import { useModals } from "@/context/ModalContext";
 import SuccessOverlay from "@/components/SuccessOverlay";
 import ErrorOverlay from "@/components/ErrorOverlay";
+import { trimFormValues, notBlank } from "@/lib/helpers";
 
 registerLocale("es", es);
 
@@ -78,7 +79,8 @@ function ModalAddDocuments({ idDoc, onHide, getData }: Props) {
     onHide();
   };
 
-  const onSubmit = handleSubmit(async (data) => {
+  const onSubmit = handleSubmit(async (rawData) => {
+    const data = trimFormValues(rawData);
     let hasError = false;
 
     if (!selectedDateInit) {
@@ -248,7 +250,7 @@ function ModalAddDocuments({ idDoc, onHide, getData }: Props) {
               <Row className="g-3">
                 <Col md={12}>
                   <Entry
-                    register={register("folio", { required: true })}
+                    register={register("folio", { required: true, validate: notBlank() })}
                     label="Folio CITT"
                     className="text-uppercase border"
                     invalid={!!errors.folio}

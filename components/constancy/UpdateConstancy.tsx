@@ -14,6 +14,7 @@ import moment from "moment-timezone";
 import { EmployeeLite } from "../configSystem/formUpdate";
 import { fetchPenalties, findConstancyByIdEmployee, updateConstancy } from "@/app/actions/constancy-actions";
 import toast from "react-hot-toast";
+import { trimFormValues, textLength } from "@/lib/helpers";
 
 type ModalAction = {
     sendData: (data: Constancy) => Promise<ActionResponse<boolean | null>>;
@@ -188,7 +189,7 @@ return (
             </ConditionalRender>
 
 
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
                 <fieldset disabled={loading || isSubmitting}>
                     <div className="p-2">
                         <FieldGroupFluid>
@@ -217,7 +218,8 @@ return (
 
                             <div className="mb-4">
                                 <Entry
-                                    register={register("sceneOfTheEvents")}
+                                    register={register("sceneOfTheEvents", { validate: textLength(3, 300) })}
+                                    maxLength={300}
                                     label="Lugar de los hechos:"
                                     type="text"
                                     invalid={!!errors.sceneOfTheEvents}
@@ -500,7 +502,8 @@ return (
                                 as={"textarea"}
                                 rows={5}
                                 className="w-full"
-                                register={register("tableOfContents")}
+                                register={register("tableOfContents", { validate: textLength(0, 300) })}
+                                maxLength={300}
                                 label="Índice del reglamento:"
                                 invalid={!!errors.tableOfContents}
                             />

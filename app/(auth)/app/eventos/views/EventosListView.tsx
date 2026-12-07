@@ -28,6 +28,7 @@ import ConditionalRender from "@/components/ConditionalRender";
 import Loading from "@/components/LoadingSpinner";
 import ModalBlur from "@/components/ModalBlur";
 import FormUpdateEvent from "./UpdateDataEvent";
+import { trimFormValues } from "@/lib/helpers";
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
@@ -503,7 +504,7 @@ function EventosListView({
             },
           ]}
         >
-          <Form onSubmit={handleSubmit(onSubmitSearch)}>
+          <Form onSubmit={handleSubmit((values) => onSubmitSearch(trimFormValues(values)))}>
             <fieldset className="d-flex flex-row gap-2" disabled={isSubmitting}>
               <Form.Control
                 {...register("date")}

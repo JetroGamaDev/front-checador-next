@@ -77,3 +77,70 @@ export function formatParseHours(value?: string) {
   const m = moment.tz(value, "HH:mm", "America/Mexico_City");
   return m.isValid() ? m.format("hh:mm A") : "—";
 }
+
+// Quita los espacios al inicio y al final de todos los textos de un formulario
+// antes de mandarlo a la API. Recorre objetos y listas anidadas; no toca archivos,
+// fechas ni números. Las contraseñas se dejan intactas porque un espacio puede ser
+// parte de la contraseña real.
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && Object.getPrototypeOf(value) === Object.prototype;
+
+const trimValue = (value: unknown, key?: string): unknown => {
+  if (typeof value === "string") {
+    return key && /password/i.test(key) ? value : value.trim();
+  }
+  if (Array.isArray(value)) return value.map((item) => trimValue(item));
+  if (isPlainObject(value)) {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, trimValue(v, k)]));
+  }
+  return value;
+};
+
+export const trimFormValues = <T>(data: T): T => trimValue(data) as T;
+
+// Regla para campos de texto obligatorios: "required" deja pasar un campo lleno solo de espacios,
+// que al recortarse llega vacío al back. Se usa junto a "required", con el mismo mensaje.
+export const notBlank = (message = "Este campo es requerido") => (value: unknown) =>
+  typeof value !== "string" || value.trim() !== "" || message;
+
+// Reglas que replican las validaciones del back (Joi) para avisar antes de enviar.
+// Revisan el valor ya recortado, que es como se manda (ver trimFormValues).
+// Un campo vacío lo cubren required/notBlank, así que aquí se deja pasar.
+const asText = (value: unknown): string | null => {
+  // Un input con valueAsNumber vacío vale NaN: se trata como vacío
+  if (typeof value === "number") return Number.isFinite(value) ? String(value) : null;
+  if (typeof value === "string" && value.trim() !== "") return value.trim();
+  return null;
+};
+
+export const textLength = (min: number, max: number) => (value: unknown) => {
+  const text = asText(value);
+  if (text === null) return true;
+  if (text.length < min) return `Debe tener al menos ${min} caracteres`;
+  if (text.length > max) return `No puede tener más de ${max} caracteres`;
+  return true;
+};
+
+// Igual que el back: nombres de sucursal, departamento, puesto y usuario
+export const ONLY_LETTERS = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/;
+
+export const onlyLetters = (value: unknown) => {
+  const text = asText(value);
+  return text === null || ONLY_LETTERS.test(text) || "Solo se permiten letras y espacios";
+};
+
+export const matches = (regex: RegExp, message: string) => (value: unknown) => {
+  const text = asText(value);
+  return text === null || regex.test(text) || message;
+};
+
+// Misma regla que el back al crear un usuario (la contraseña no se recorta)
+export const USER_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/;
+
+export const userPassword = (value: unknown) => {
+  if (typeof value !== "string" || value === "") return true;
+  if (value.length < 8) return "La contraseña debe tener al menos 8 caracteres";
+  if (value.length > 128) return "La contraseña no puede tener más de 128 caracteres";
+  return USER_PASSWORD.test(value)
+    || "La contraseña debe tener mayúscula, minúscula, número y un símbolo (@ $ ! % * ? &)";
+};
