@@ -21,6 +21,7 @@ import toast from "react-hot-toast";
 import OverLay from "@/components/templates/OverLay";
 import { deletePosition } from "@/app/actions/positions-actions";
 import { trimFormValues, notBlank, textLength, onlyLetters } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 function DepartmentsFormView({
   department,
@@ -39,6 +40,7 @@ function DepartmentsFormView({
     handleSubmit,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<Department>();
+  const onFormError = useFormErrorAlert();
 
   const [puestos] = watch(["positions"]);
 
@@ -134,7 +136,7 @@ function DepartmentsFormView({
         name={department?.nameDepartment || null}
         id={id}
         isDirty={isDirty}
-        onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}
+        onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}
         title="Departamento"
       >
         <FieldGroup>
@@ -149,7 +151,7 @@ function DepartmentsFormView({
             feedBack={errors.nameDepartment?.message}
             className="text-uppercase"
           />
-          <Entry register={register("description", { validate: textLength(0, 50) })} maxLength={50} label="Descripción:" />
+          <Entry register={register("description", { validate: textLength(0, 50) })} maxLength={50} invalid={!!errors.description} feedBack={errors.description?.message} label="Descripción:" />
         </FieldGroup>
         <FieldGroup>
           <RelationField

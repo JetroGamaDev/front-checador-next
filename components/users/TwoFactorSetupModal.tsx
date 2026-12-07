@@ -12,6 +12,7 @@ import ErrorOverlay from "@/components/ErrorOverlay";
 import SuccessOverlay from "@/components/SuccessOverlay";
 import { QRCodeSVG } from "qrcode.react";
 import { trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -27,6 +28,7 @@ function TwoFactorSetupModal({ onHide }: ModalBasicProps) {
   } = useForm<TInputs>({
     defaultValues: { code: "" },
   });
+  const onFormError = useFormErrorAlert();
 
   const router = useRouter();
   const [feedbackMsg, setFeedbackMsg] = useState("");
@@ -123,7 +125,7 @@ function TwoFactorSetupModal({ onHide }: ModalBasicProps) {
         </div>
 
         <ConditionalRender cond={!!setupData}>
-          <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+          <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
             <fieldset disabled={isSubmitting}>
 
               <Card className="border rounded-4 mb-3">

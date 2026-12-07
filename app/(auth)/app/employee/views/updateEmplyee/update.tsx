@@ -24,6 +24,7 @@ import {
   SubmitHandler,
   useFieldArray,
   useForm,
+  get,
 } from "react-hook-form";
 import { TInputsEmployee } from "../../definition";
 import { useRouter } from "next/navigation";
@@ -32,7 +33,8 @@ import SuccessOverlay from "@/components/SuccessOverlay";
 import ErrorOverlay from "@/components/ErrorOverlay";
 import DatePicker from "react-datepicker";
 import moment from "moment";
-import { formatCreatedAt, trimFormValues, notBlank, textLength, matches } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues, notBlank, textLength, matches, mxPhone } from "@/lib/helpers";
+import { formErrorsMessage, scrollToFirstError } from "@/lib/formErrors";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -286,9 +288,10 @@ export default function FormUpdateEmployee({
     });
   };
 
-  const onError: SubmitErrorHandler<TInputsEmployee> = () => {
-    alert("Faltan campos");
-    // modalError("Faltan campos requeridos por llenar");
+  // Si algo no pasa la validación, se dice qué y se lleva la vista al primer campo con error
+  const onError: SubmitErrorHandler<TInputsEmployee> = (formErrors) => {
+    scrollToFirstError(formErrors);
+    modalError(formErrorsMessage(formErrors));
   };
 
   return (
@@ -520,6 +523,8 @@ export default function FormUpdateEmployee({
                         <Entry
                           register={register("address.numberIn", { validate: textLength(0, 20) })}
                           maxLength={20}
+                          invalid={!!errors.address?.numberIn}
+                          feedBack={errors.address?.numberIn?.message}
                           label="No. Interior:"
                           className="border"
                         />
@@ -548,6 +553,8 @@ export default function FormUpdateEmployee({
                         <Entry
                           register={register("address.municipality", { validate: textLength(2, 100) })}
                           maxLength={100}
+                          invalid={!!errors.address?.municipality}
+                          feedBack={errors.address?.municipality?.message}
                           label="Municipio:"
                           className="border text-uppercase"
                         />
@@ -639,13 +646,13 @@ export default function FormUpdateEmployee({
                       </Col>
                       */}
                       <Col md={6}>
-                        <Entry register={register("healthStatus", { validate: textLength(0, 200) })} maxLength={200} label="Estado de salud:" className="border text-uppercase" />
+                        <Entry register={register("healthStatus", { validate: textLength(0, 200) })} maxLength={200} invalid={!!errors.healthStatus} feedBack={errors.healthStatus?.message} label="Estado de salud:" className="border text-uppercase" />
                       </Col>
                       <Col md={6}>
-                        <Entry register={register("education", { validate: textLength(0, 300) })} maxLength={300} label="Formación académica:" className="border text-uppercase" />
+                        <Entry register={register("education", { validate: textLength(0, 300) })} maxLength={300} invalid={!!errors.education} feedBack={errors.education?.message} label="Formación académica:" className="border text-uppercase" />
                       </Col>
                       <Col md={6}>
-                        <Entry register={register("skills", { validate: textLength(0, 500) })} maxLength={500} label="Habilidades:" className="border text-uppercase" />
+                        <Entry register={register("skills", { validate: textLength(0, 500) })} maxLength={500} invalid={!!errors.skills} feedBack={errors.skills?.message} label="Habilidades:" className="border text-uppercase" />
                       </Col>
                       <Col md={6}>
                         <Entry register={register("sons")} label="Hijos:" className="border" />
@@ -662,7 +669,9 @@ export default function FormUpdateEmployee({
                             className="border text-uppercase"
                             {...register("comments", { validate: textLength(0, 1000) })}
                             maxLength={1000}
+                            isInvalid={!!errors.comments}
                           />
+                          <Form.Control.Feedback type="invalid">{errors.comments?.message}</Form.Control.Feedback>
                         </Form.Group>
                       </Col>
                     </Row>
@@ -689,6 +698,7 @@ export default function FormUpdateEmployee({
                           control={control}
                           callBackMode="id"
                           invalid={!!errors.idDepartment}
+                          feedBack={errors.idDepartment?.id?.message}
                           className="text-uppercase"
                         />
                       </Col>
@@ -700,6 +710,7 @@ export default function FormUpdateEmployee({
                           control={control}
                           callBackMode="id"
                           invalid={!!errors.idPosition}
+                          feedBack={errors.idPosition?.message}
                           className="text-uppercase"
                         />
                       </Col>
@@ -721,6 +732,7 @@ export default function FormUpdateEmployee({
                           control={control}
                           callBackMode="id"
                           invalid={!!errors.branch}
+                          feedBack={errors.branch?.message}
                           className="text-uppercase"
                         />
                       </Col>
@@ -857,6 +869,8 @@ export default function FormUpdateEmployee({
                         <Entry
                           register={register("scheduleDescription", { validate: textLength(0, 500) })}
                           maxLength={500}
+                          invalid={!!errors.scheduleDescription}
+                          feedBack={errors.scheduleDescription?.message}
                           label="Descripción del horario:"
                           className="border"
                         />
@@ -902,10 +916,10 @@ export default function FormUpdateEmployee({
                         <Entry register={register("dischargeReason")} label="Motivo de la baja:" className="border" />
                       </Col> */}
                       <Col md={6}>
-                        <Entry register={register("keyCONTPAQi", { validate: textLength(0, 50) })} maxLength={50} label="keyCONTPAQi:" className="border" />
+                        <Entry register={register("keyCONTPAQi", { validate: textLength(0, 50) })} maxLength={50} invalid={!!errors.keyCONTPAQi} feedBack={errors.keyCONTPAQi?.message} label="keyCONTPAQi:" className="border" />
                       </Col>
                       <Col md={6}>
-                        <Entry register={register("keyAspelNOI", { validate: textLength(0, 50) })} maxLength={50} label="keyAspelNOI:" className="border" />
+                        <Entry register={register("keyAspelNOI", { validate: textLength(0, 50) })} maxLength={50} invalid={!!errors.keyAspelNOI} feedBack={errors.keyAspelNOI?.message} label="keyAspelNOI:" className="border" />
                       </Col>
                     </Row>
                   </Card.Body>
@@ -958,26 +972,37 @@ export default function FormUpdateEmployee({
                             <tr key={contact.id}>
                               <td valign="middle" className="border-bottom">
                                 <Form.Control
-                                  {...register(`emergencyContacts.${index}.name`, { required: true })}
+                                  {...register(`emergencyContacts.${index}.name`, {
+                                    required: "Escribe el nombre del contacto",
+                                    validate: { notBlank: notBlank("Escribe el nombre del contacto"), length: textLength(2, 100) },
+                                  })}
+                                  maxLength={100}
                                   className="border-0 shadow-none text-uppercase"
                                   isInvalid={!!errors.emergencyContacts?.[index]?.name}
                                 />
+                                <Form.Control.Feedback type="invalid">{errors.emergencyContacts?.[index]?.name?.message}</Form.Control.Feedback>
                               </td>
 
                               <td valign="middle" className="border-bottom">
                                 <Form.Control
-                                  {...register(`emergencyContacts.${index}.kinship`, { required: true })}
+                                  {...register(`emergencyContacts.${index}.kinship`, {
+                                    required: "Escribe el parentesco",
+                                    validate: { notBlank: notBlank("Escribe el parentesco"), length: textLength(2, 50) },
+                                  })}
+                                  maxLength={50}
                                   className="border-0 shadow-none text-uppercase"
                                   isInvalid={!!errors.emergencyContacts?.[index]?.kinship}
                                 />
+                                <Form.Control.Feedback type="invalid">{errors.emergencyContacts?.[index]?.kinship?.message}</Form.Control.Feedback>
                               </td>
 
                               <td valign="middle" className="border-bottom">
                                 <Form.Control
-                                  {...register(`emergencyContacts.${index}.phone.internationalNumber`, { required: true })}
+                                  {...register(`emergencyContacts.${index}.phone.internationalNumber`, { required: "Escribe el teléfono", validate: mxPhone })}
                                   className="border-0 shadow-none"
                                   isInvalid={!!errors.emergencyContacts?.[index]?.phone}
                                 />
+                                <Form.Control.Feedback type="invalid">{get(errors, `emergencyContacts.${index}.phone.internationalNumber`)?.message}</Form.Control.Feedback>
                               </td>
 
                               <td valign="middle" className="border-bottom text-center">

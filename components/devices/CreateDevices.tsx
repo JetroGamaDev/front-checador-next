@@ -20,6 +20,7 @@ import { AssigneeType, AssigneeTypeToggle, ExternalPersonFields } from "./Extern
 import { createDevice } from "@/app/actions/devices-actions";
 import DnsBadgeInput from "./DnsBadgeInput";
 import { formatCreatedAt, trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 
 registerLocale("es", es);
@@ -105,6 +106,7 @@ export default function CreateDeviceComponent({
     } = useForm<IDevices>({
         defaultValues: DEFAULT_VALUES,
     });
+    const onFormError = useFormErrorAlert();
 
     //CONST
     const [feedback, setFeedback] = useState<FeedbackState>(null);
@@ -307,7 +309,7 @@ export default function CreateDeviceComponent({
             <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
                 <Row className="m-2">
                     <Col xs={12}>
-                        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+                        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
                             <fieldset disabled={isSubmitting}>
                                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-sm-center gap-3 mb-4">
                                     <div>
@@ -1109,6 +1111,7 @@ export default function CreateDeviceComponent({
                                                                     register={register("currentAssignment.phoneNumber", { required: false })}
                                                                     label="Celular:"
                                                                     invalid={!!errors.currentAssignment?.phoneNumber}
+                                                                    feedBack={errors.currentAssignment?.phoneNumber?.message}
                                                                     className="border text-uppercase"
                                                                     prefix="+52"
                                                                 />
@@ -1122,6 +1125,7 @@ export default function CreateDeviceComponent({
                                                                     label="Pin:"
                                                                     type={showPin ? "text" : "password"}
                                                                     invalid={!!errors.currentAssignment?.pinPhone}
+                                                                    feedBack={errors.currentAssignment?.pinPhone?.message}
                                                                     className="border"
                                                                     suffix={
                                                                         <button
@@ -1143,6 +1147,7 @@ export default function CreateDeviceComponent({
                                                                     register={register("currentAssignment.extentionNumber", { required: false })}
                                                                     label="Número de extensión:"
                                                                     invalid={!!errors.currentAssignment?.extentionNumber}
+                                                                    feedBack={errors.currentAssignment?.extentionNumber?.message}
                                                                     className="border text-uppercase"
                                                                 />
                                                             </Col>
@@ -1154,6 +1159,7 @@ export default function CreateDeviceComponent({
                                                                     register={register("currentAssignment.emailCompany", { required: false })}
                                                                     label="Correo Corporativo:"
                                                                     invalid={!!errors.currentAssignment?.emailCompany}
+                                                                    feedBack={errors.currentAssignment?.emailCompany?.message}
                                                                     className="border"
                                                                 />
                                                             </Col>
@@ -1166,6 +1172,7 @@ export default function CreateDeviceComponent({
                                                                     register={register("currentAssignment.emailGmail", { required: false })}
                                                                     label="Correo Gmail:"
                                                                     invalid={!!errors.currentAssignment?.emailGmail}
+                                                                    feedBack={errors.currentAssignment?.emailGmail?.message}
                                                                     className="border"
                                                                 />
                                                             </Col>

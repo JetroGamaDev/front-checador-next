@@ -144,3 +144,17 @@ export const userPassword = (value: unknown) => {
   return USER_PASSWORD.test(value)
     || "La contraseña debe tener mayúscula, minúscula, número y un símbolo (@ $ ! % * ? &)";
 };
+
+// Misma revisión que sanitizePhoneNumber (lib/sinitizePhone.ts), que corre al guardar:
+// 10 dígitos, o con lada de país (52, 1 o 521). Así se avisa antes de enviar.
+export const mxPhone = (value: unknown) => {
+  const text = asText(value);
+  if (text === null) return true;
+  const digits = text.replace(/\D/g, "");
+  const valid =
+    digits.length === 10 ||
+    (digits.length === 12 && digits.startsWith("52")) ||
+    (digits.length === 11 && digits.startsWith("1")) ||
+    (digits.length === 13 && digits.startsWith("521"));
+  return valid || "El teléfono debe tener 10 dígitos";
+};

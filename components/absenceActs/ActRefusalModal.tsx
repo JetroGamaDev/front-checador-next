@@ -21,6 +21,7 @@ import ActWitnessesFields, {
     witnessRules,
 } from "./ActWitnessesFields";
 import { trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -55,6 +56,7 @@ export default function ActRefusalModal({
         getValues,
         formState: { errors },
     } = useForm<TWitnessInputs>({ defaultValues: emptyWitnesses });
+    const onFormError = useFormErrorAlert();
 
     const options = useMemo(() => buildWitnessOptions(employees, witnessExcludedIds), [employees, witnessExcludedIds]);
     const values = watch();
@@ -99,7 +101,7 @@ export default function ActRefusalModal({
                         Esta acta se creó sin testigos de asistencia. Escoge a 4 empleados distintos para registrar la negativa; se agregarán sus recuadros de firma.
                     </p>
 
-                    <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))} noValidate>
+                    <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)} noValidate>
                         <ActWitnessesFields
                             control={control}
                             registerField={(field) => register(field, witnessRules(field, () => getValues()))}

@@ -17,6 +17,7 @@ import { SubmitHandler, useForm } from "react-hook-form";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
 import { trimFormValues, notBlank, textLength, onlyLetters } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -52,6 +53,7 @@ export default function FormUpdateDepartment({
   } = useForm<Department>({
     defaultValues: getDefaultValues(department),
   });
+  const onFormError = useFormErrorAlert();
 
   const router = useRouter();
   const selectedLeader = watch("idLeader");
@@ -142,7 +144,7 @@ export default function FormUpdateDepartment({
           </span>
         </div>
 
-        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
           <fieldset disabled={loading || isSubmitting}>
 
             <Card className="border rounded-4 mb-3">

@@ -19,6 +19,7 @@ import ErrorOverlay from "../ErrorOverlay";
 import { IInability } from "@/lib/inhability/interface";
 import { compressPdf } from "@/lib/compressPdf";
 import { trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -102,6 +103,7 @@ export default function FormUpdateInability({
       sessionEmployeeId
     ),
   });
+  const onFormError = useFormErrorAlert();
 
   const onChangeDateInit = watch("dateInit");
   const [feedback, setFeedback] = useState<FeedbackState>(null);
@@ -243,7 +245,7 @@ export default function FormUpdateInability({
           </span>
         </div>
 
-        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
           <fieldset disabled={loading || isSubmitting}>
 
             <Card className="border rounded-4 mb-3">
@@ -323,9 +325,10 @@ export default function FormUpdateInability({
                     <Entry
                       label="Fecha inicio:"
                       type="date"
-                      register={register("dateInit", { required: true })}
+                      register={register("dateInit", { required: "Este campo es requerido" })}
                       readonly={session?.uid?.role === "EMPLOYEE"}
                       invalid={!!errors.dateInit}
+                      feedBack={errors.dateInit?.message}
                       className="border"
                     />
                   </Col>
@@ -335,9 +338,10 @@ export default function FormUpdateInability({
                       label="Fecha fin:"
                       type="date"
                       min={onChangeDateInit}
-                      register={register("dateEnd", { required: true })}
+                      register={register("dateEnd", { required: "Este campo es requerido" })}
                       readonly={session?.uid?.role === "EMPLOYEE"}
                       invalid={!!errors.dateEnd}
+                      feedBack={errors.dateEnd?.message}
                       className="border"
                     />
                   </Col>
@@ -367,7 +371,7 @@ export default function FormUpdateInability({
 
                   <Col md={6}>
                     <Entry
-                      register={register("folio", { required: true, validate: notBlank() })}
+                      register={register("folio", { required: "Este campo es requerido", validate: notBlank() })}
                       label="Folio CITT:"
                       className="text-uppercase border"
                       invalid={!!errors.folio}

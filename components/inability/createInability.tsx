@@ -17,6 +17,7 @@ import { es } from "date-fns/locale";
 import DatePicker, { registerLocale } from "react-datepicker";
 import moment from "moment";
 import { formatCreatedAt, trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 import { compressPdf } from "@/lib/compressPdf";
 
 registerLocale("es", es);
@@ -63,6 +64,7 @@ export default function CreateInabilityComponent({
   } = useForm<TInputs>({
     defaultValues: DEFAULT_VALUES,
   });
+  const onFormError = useFormErrorAlert();
 
   const session = useSessionSnapshot();
   const roles = session?.uid?.roles;
@@ -261,7 +263,7 @@ export default function CreateInabilityComponent({
       <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
         <Row className="m-2">
           <Col xs={12}>
-            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
               <fieldset disabled={isSubmitting || loading}>
                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
                   <div>
@@ -328,9 +330,11 @@ export default function CreateInabilityComponent({
                                 control={control}
                                 callBackMode="id"
                                 register={register("idEmployee", {
-                                  required: true,
+                                  required: "Este campo es requerido",
                                   setValueAs: (v) => (v === "" ? null : Number(v)),
                                 })}
+                                invalid={!!errors.idEmployee}
+                                feedBack={errors.idEmployee?.message}
                                 className="text-uppercase border"
                               />
                             </Col>
@@ -343,9 +347,10 @@ export default function CreateInabilityComponent({
                                   { label: "Riesgo de trabajo", value: "riesgo de trabajo" },
                                   { label: "Maternidad", value: "maternidad" },
                                 ]}
-                                register={register("disabilityCategory", { required: true })}
+                                register={register("disabilityCategory", { required: "Este campo es requerido" })}
                                 // readonly={session?.uid?.role === "EMPLOYEE"}
                                 invalid={!!errors.disabilityCategory}
+                                feedBack={errors.disabilityCategory?.message}
                                 className="border text-uppercase"
                               />
                             </Col>
@@ -358,9 +363,10 @@ export default function CreateInabilityComponent({
                                   { label: "Subsecuente", value: "subsecuente" },
                                   { label: "Alta", value: "alta" },
                                 ]}
-                                register={register("typeOfDisability", { required: true })}
+                                register={register("typeOfDisability", { required: "Este campo es requerido" })}
                                 // readonly={session?.uid?.role === "EMPLOYEE"}
                                 invalid={!!errors.typeOfDisability}
+                                feedBack={errors.typeOfDisability?.message}
                                 className="border text-uppercase"
                               />
                             </Col>
@@ -380,8 +386,9 @@ export default function CreateInabilityComponent({
                               <Entry
                                 label="Fecha inicio:"
                                 type="date"
-                                register={register("dateInit", { required: true })}
+                                register={register("dateInit", { required: "Este campo es requerido" })}
                                 invalid={!!errors.dateInit}
+                                feedBack={errors.dateInit?.message}
                                 // readonly={session?.uid?.role === "EMPLOYEE"}
                                 className="border text-uppercase"
                               />
@@ -392,8 +399,9 @@ export default function CreateInabilityComponent({
                                 label="Fecha fin:"
                                 type="date"
                                 min={onChangeDateInit}
-                                register={register("dateEnd", { required: true })}
+                                register={register("dateEnd", { required: "Este campo es requerido" })}
                                 invalid={!!errors.dateEnd}
+                                feedBack={errors.dateEnd?.message}
                                 // readonly={session?.uid?.role === "EMPLOYEE"}
                                 className="border text-uppercase"
                               />
@@ -581,12 +589,13 @@ export default function CreateInabilityComponent({
                             <Col md={6}>
                               <Entry
                                 register={register("folio", {
-                                  required: true,
+                                  required: "Este campo es requerido",
                                   validate: notBlank(),
                                 })}
                                 label="Folio CITT:"
                                 className="text-uppercase border"
                                 invalid={!!errors.folio}
+                                feedBack={errors.folio?.message}
                               />
                             </Col>
                           </Row>

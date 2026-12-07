@@ -14,6 +14,7 @@ import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
 import { ActCredentialsFields } from "./ActShared";
 import { trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -56,6 +57,7 @@ export default function ActSignModal({
         setValue,
         formState: { errors },
     } = useForm<TInputs>({ defaultValues: { signature: "", idCheck: "", password: "" } });
+    const onFormError = useFormErrorAlert();
 
     const who = slot.name ? slot.name.toUpperCase() : slot.label;
 
@@ -138,7 +140,7 @@ export default function ActSignModal({
                         {slot.position ? ` · ${slot.position}` : ""}
                     </p>
 
-                    <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))} noValidate autoComplete="off">
+                    <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)} noValidate autoComplete="off">
                         <ConditionalRender cond={step === "credentials"}>
                             <ActCredentialsFields register={register} errors={errors} who={who} />
                             <div className="d-flex justify-content-end gap-2 mt-4">

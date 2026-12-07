@@ -17,6 +17,7 @@ import { es } from "date-fns/locale";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
 import { trimFormValues, textLength } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 registerLocale("es", es);
 
@@ -41,6 +42,7 @@ export default function CreatePenaltyComponent({
         handleSubmit,
         formState: { errors, isSubmitting },
     } = useForm<IPenalty>();
+    const onFormError = useFormErrorAlert();
 
     const router = useRouter();
     const [loading, setLoading] = useState(false);
@@ -161,7 +163,7 @@ export default function CreatePenaltyComponent({
                     </span>
                 </div>
 
-                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
                     <fieldset disabled={loading || isSubmitting}>
 
                         <Card className="border rounded-4 mb-3">
@@ -299,7 +301,9 @@ export default function CreatePenaltyComponent({
                                                 rows={3}
                                                 {...register("motive", { validate: textLength(0, 500) })}
                                                 maxLength={500}
+                                                isInvalid={!!errors.motive}
                                             />
+                                            <Form.Control.Feedback type="invalid">{errors.motive?.message}</Form.Control.Feedback>
                                         </Form.Group>
                                     </Col>
                                 </Row>

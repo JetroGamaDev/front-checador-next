@@ -15,6 +15,7 @@ import { EmployeeLite } from "../configSystem/formUpdate";
 import { fetchPenalties, findConstancyByIdEmployee, updateConstancy } from "@/app/actions/constancy-actions";
 import toast from "react-hot-toast";
 import { trimFormValues, textLength } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type ModalAction = {
     sendData: (data: Constancy) => Promise<ActionResponse<boolean | null>>;
@@ -61,6 +62,7 @@ export default function FormUpdateConstancy({
     } = useForm<Constancy>({
         defaultValues: getDefaultValues(constancy),
     });
+    const onFormError = useFormErrorAlert();
 
     const watchedInvolved = watch("involved") ?? [];
 
@@ -189,7 +191,7 @@ return (
             </ConditionalRender>
 
 
-            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
                 <fieldset disabled={loading || isSubmitting}>
                     <div className="p-2">
                         <FieldGroupFluid>
@@ -327,13 +329,14 @@ return (
                                             type="number"
                                             label="Monto a descontar ($):"
                                             invalid={!!errors.discountData?.amount}
+                                            feedBack={errors.discountData?.amount?.message}
                                             className="border-light form-control"
                                         />
 
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Tipo de descuento:</label>
                                             <select
-                                                {...register("discountData.typeDiscount", { required: esDescuento })}
+                                                {...register("discountData.typeDiscount", { required: esDescuento ? "Por favor, selecciona un tipo de descuento." : false })}
                                                 className="form-select date-hover-effect"
                                             >
                                                 <option value="">-- Selecciona el tipo --</option>
@@ -506,6 +509,7 @@ return (
                                 maxLength={300}
                                 label="Índice del reglamento:"
                                 invalid={!!errors.tableOfContents}
+                                feedBack={errors.tableOfContents?.message}
                             />
 
                             <div className="d-flex justify-content-between align-items-center pt-2">

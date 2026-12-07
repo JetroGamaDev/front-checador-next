@@ -18,6 +18,7 @@ import toast from "react-hot-toast";
 import ChangePasswordModal from "./ModalChangePassword";
 import { ImageField } from "@/components/fields/ImageField";
 import { trimFormValues, notBlank, textLength, onlyLetters, userPassword } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type TInputs = {
   name: string;
@@ -55,6 +56,7 @@ function UsersFormView({
     watch,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<TInputs>();
+  const onFormError = useFormErrorAlert();
 
   const { modalError } = useModals();
 
@@ -161,7 +163,7 @@ function UsersFormView({
       <FormView
         reverse={handleReverse}
         title={profile ? "Mi Perfil" : "Usuario"}
-        onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}
+        onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}
         name={user?.name || null}
         disabled={isSubmitting}
         isDirty={isDirty}

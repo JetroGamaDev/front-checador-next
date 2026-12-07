@@ -13,6 +13,7 @@ import { useState } from "react";
 import ErrorOverlay from "@/components/ErrorOverlay";
 import SuccessOverlay from "@/components/SuccessOverlay";
 import { trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -38,6 +39,7 @@ function ChangePasswordModal({
   } = useForm<TInputs>({
     defaultValues: { password: "" },
   });
+  const onFormError = useFormErrorAlert();
 
   const router = useRouter();
   const { modalConfirm } = useModals();
@@ -132,7 +134,7 @@ function ChangePasswordModal({
           </span>
         </div>
 
-        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
           <fieldset disabled={isSubmitting}>
 
             <Card className="border rounded-4 mb-3">

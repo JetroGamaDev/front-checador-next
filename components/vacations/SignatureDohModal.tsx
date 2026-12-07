@@ -13,6 +13,7 @@ import { useForm, SubmitHandler } from "react-hook-form";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
 import { trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -37,6 +38,7 @@ function SignatureVacationDohModal({
     control,
     formState: { isSubmitting, errors },
   } = useForm<TInputs>();
+  const onFormError = useFormErrorAlert();
 
   const { modalConfirm } = useModals();
   const router = useRouter();
@@ -135,16 +137,19 @@ function SignatureVacationDohModal({
         <Modal.Header closeButton>
           <Modal.Title>Aprobación de permiso</Modal.Title>
         </Modal.Header>
-        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
           <Modal.Body>
             <Form.Check
-              {...register("status", { required: true })}
+              {...register("status", { required: "Marca «Enterado» para continuar" })}
               value="APPROVED"
               type="radio"
               label="Enterado"
               id="APPROVED"
               isInvalid={!!errors.status}
             />
+            <ConditionalRender cond={!!errors.status}>
+              <div className="invalid-feedback d-block mb-2">{errors.status?.message}</div>
+            </ConditionalRender>
             <SignatureInput
               control={control}
               name="signature"

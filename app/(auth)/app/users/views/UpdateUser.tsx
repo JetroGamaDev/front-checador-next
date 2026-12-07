@@ -19,6 +19,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Form, Button, Row, Col, Card, Badge } from "react-bootstrap";
 import { useForm, SubmitHandler, Controller } from "react-hook-form";
 import { trimFormValues, notBlank, textLength, onlyLetters } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -78,6 +79,7 @@ export default function FormUpdateUser({
       idEmployee: null,
     },
   });
+  const onFormError = useFormErrorAlert();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const { modalError, modalConfirm } = useModals();
@@ -196,7 +198,7 @@ export default function FormUpdateUser({
           </Badge>
         </div>
 
-        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
           <fieldset disabled={isSubmitting || loading}>
 
             <Card className="border rounded-4 mb-3">

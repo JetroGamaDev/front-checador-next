@@ -18,6 +18,7 @@ import { formatDate } from "date-fns";
 import moment from "moment-timezone";
 import { Constancy, typeOfPenalty } from "@/lib/constancy/interface";
 import { trimFormValues, notBlank, textLength } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 
 const DEFAULT_VALUES: Constancy = {
@@ -55,6 +56,7 @@ export default function CreateConstancyComponent({
     } = useForm<Constancy>({
         defaultValues: DEFAULT_VALUES,
     });
+    const onFormError = useFormErrorAlert();
 
     //Cargar constancias por empleado 
     const idEmployeeSelected = watch("idEmployee"); //whatch para indicar que campo es el que nos dice cuando hay alguna constancia previa (se filtra por id empleado)
@@ -193,7 +195,7 @@ export default function CreateConstancyComponent({
                 <Loading message="Guardando..." />
             </ConditionalRender>
 
-            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
                 <fieldset disabled={isSubmitting || loading}>
                     <div className="d-flex justify-content-between align-items-center m-4 ms-0">
                         <h1 className="mb-0">Crear constancia</h1>
@@ -266,19 +268,21 @@ export default function CreateConstancyComponent({
 
                             {/* Campo Fecha de los hechos  */}
                             <Entry
-                                register={register("dateTheEvents", { required: true })}
+                                register={register("dateTheEvents", { required: "Este campo es requerido" })}
                                 type="date"
                                 max={formatDate(new Date(), "yyyy-MM-dd")}
                                 label="Fecha de los hechos: "
                                 invalid={!!errors.dateTheEvents}
+                                feedBack={errors.dateTheEvents?.message}
                             />
 
                             {/* Campo Hora de los hechos  */}
                             <Entry
-                                register={register("hourTheEvents", { required: true })}
+                                register={register("hourTheEvents", { required: "Este campo es requerido" })}
                                 type="time"
                                 label="Hora de los hechos"
                                 invalid={!!errors.hourTheEvents}
+                                feedBack={errors.hourTheEvents?.message}
                             />
 
                             {/* Campo Lugar de los hechos  */}
@@ -286,10 +290,11 @@ export default function CreateConstancyComponent({
                                 as={"textarea"}
                                 rows={5}
                                 className="w-full"
-                                register={register("sceneOfTheEvents", { required: true, validate: { notBlank: notBlank(), length: textLength(3, 300) } })}
+                                register={register("sceneOfTheEvents", { required: "Este campo es requerido", validate: { notBlank: notBlank(), length: textLength(3, 300) } })}
                                 maxLength={300}
                                 label="Lugar de los hechos:"
                                 invalid={!!errors.sceneOfTheEvents}
+                                feedBack={errors.sceneOfTheEvents?.message}
                             />
 
                             {/* Antecedentes de constancias previas */}
@@ -391,13 +396,14 @@ export default function CreateConstancyComponent({
                                             type="number"
                                             label="Monto a descontar ($):"
                                             invalid={!!errors.discountData?.amount}
+                                            feedBack={errors.discountData?.amount?.message}
                                             className="border-light form-control"
                                         />
 
                                         <div className="mb-3">
                                             <label className="form-label fw-semibold">Tipo de descuento:</label>
                                             <select
-                                                {...register("discountData.typeDiscount", { required: esDescuento })}
+                                                {...register("discountData.typeDiscount", { required: esDescuento ? "Por favor, selecciona un tipo de descuento." : false })}
                                                 className="form-select date-hover-effect"
                                             >
                                                 <option value="">-- Selecciona el tipo --</option>
@@ -475,7 +481,9 @@ export default function CreateConstancyComponent({
                             {/* Campo Testigo  */}
                             <div className="mb-3">
                                 <RelationField
-                                    register={register("witness", { required: true, valueAsNumber: true, })}
+                                    register={register("witness", { required: "Este campo es requerido", valueAsNumber: true, })}
+                                    invalid={!!errors.witness}
+                                    feedBack={errors.witness?.message}
                                     options={employees.map((e) => ({
                                         id: e.id!,
                                         displayName:
@@ -553,6 +561,7 @@ export default function CreateConstancyComponent({
                                 maxLength={300}
                                 label="Índice del reglamento:"
                                 invalid={!!errors.tableOfContents}
+                                feedBack={errors.tableOfContents?.message}
                             />
                         </FieldGroup>
                     </div>

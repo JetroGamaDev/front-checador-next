@@ -10,6 +10,7 @@ import SuccessOverlay from "@/components/SuccessOverlay";
 import { useModals } from "@/context/ModalContext";
 import { INewsletter, INoticeChecador } from "@/lib/definitions";
 import { formatCreatedAt, trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 import { formatDate } from "date-fns";
 import moment from "moment";
 import { useRouter } from "next/navigation";
@@ -65,6 +66,7 @@ function NewsletterFormView({
   } = useForm<TInputs>({
     defaultValues: DEFAULT_VALUES,
   });
+  const onFormError = useFormErrorAlert();
 
   // const [fechaInicio] = watch(["dateInitiPublish", "hourInitiPublish"]);
 
@@ -209,7 +211,7 @@ function NewsletterFormView({
       <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
         <Row className="m-2">
           <Col xs={12}>
-            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
               <fieldset disabled={isSubmitting || loading}>
                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
                   <div>

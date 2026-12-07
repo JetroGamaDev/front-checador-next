@@ -13,6 +13,7 @@ import { EntryNumber } from "../fields/EntryFieldNumber";
 import { useModals } from "@/context/ModalContext";
 import { updateBonusHO } from "@/app/actions/bonusHO-actions";
 import { trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -39,6 +40,7 @@ export default function UpdateBonusKeys({
     } = useForm<IUpdateBonusHO>({
         defaultValues: getDefaultValues(Register)
     });
+    const onFormError = useFormErrorAlert();
 
     const { modalConfirm } = useModals();
     const [feedback, setFeedback] = useState<FeedbackState>(null);
@@ -112,7 +114,7 @@ export default function UpdateBonusKeys({
                     </span>
                 </div>
 
-                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
 
                     <Card className="border-0">
                         <Col md={12}>

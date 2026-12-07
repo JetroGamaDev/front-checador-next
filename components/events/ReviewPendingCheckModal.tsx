@@ -7,6 +7,7 @@ import { Entry } from "../fields";
 import ConditionalRender from "../ConditionalRender";
 import { IPendingCheck } from "@/lib/pendingChecks/interface";
 import { formatDateHours, textLength, trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type ReviewAction = "VALIDADA" | "RECHAZADA";
 
@@ -38,6 +39,7 @@ export default function ReviewPendingCheckModal({
     } = useForm<TReviewInputs>({
         defaultValues: { notes: "" },
     });
+    const onFormError = useFormErrorAlert();
 
     const { modalConfirm } = useModals();
 
@@ -82,7 +84,7 @@ export default function ReviewPendingCheckModal({
                     </Alert>
                 </ConditionalRender>
 
-                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
                     <Card className="rounded-4 shadow-sm mt-3">
                         <Card.Body className="p-4">
                             <Entry

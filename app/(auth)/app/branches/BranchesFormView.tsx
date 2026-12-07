@@ -10,6 +10,7 @@ import { useEffect, useRef } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { trimFormValues, notBlank, textLength, onlyLetters, matches } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 function BranchesFormView({
   id,
@@ -24,6 +25,7 @@ function BranchesFormView({
     handleSubmit,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<Branch>();
+  const onFormError = useFormErrorAlert();
 
   const { modalError } = useModals();
 
@@ -94,7 +96,7 @@ function BranchesFormView({
       isDirty={isDirty}
       id={id}
       name={branch?.name || null}
-      onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}
+      onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}
       reverse={handleReverse}
       title="Sucursal"
     >
@@ -131,7 +133,7 @@ function BranchesFormView({
             invalid={!!errors.numberIn}
             feedBack={errors.numberIn?.message}
           />
-          <Entry register={register("zipCode", { validate: matches(/^(?:[1-9]\d{3,4}|0[1-9]\d{3})$/, "El C.P. debe tener 4 o 5 dígitos") })} maxLength={5} label="C.P." />
+          <Entry register={register("zipCode", { validate: matches(/^(?:[1-9]\d{3,4}|0[1-9]\d{3})$/, "El C.P. debe tener 4 o 5 dígitos") })} maxLength={5} invalid={!!errors.zipCode} feedBack={errors.zipCode?.message} label="C.P." />
         </FieldGroup.Stack>
       </FieldGroup>
       <FieldGroup>

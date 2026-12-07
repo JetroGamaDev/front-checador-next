@@ -13,6 +13,7 @@ import { useForm, SubmitHandler } from "react-hook-form";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
 import { trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -34,6 +35,7 @@ function ApproveVacationLeaderModal({
     control,
     formState: { errors, isSubmitting },
   } = useForm<TInputs>();
+  const onFormError = useFormErrorAlert();
 
   const { modalConfirm } = useModals();
   const router = useRouter();
@@ -132,11 +134,11 @@ function ApproveVacationLeaderModal({
         <Modal.Header closeButton>
           <Modal.Title>Aprobación de vacaciones</Modal.Title>
         </Modal.Header>
-        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
           <Modal.Body>
             <Form.Group className="mb-2 d-flex gap-3">
               <Form.Check
-                {...register("status", { required: true })}
+                {...register("status", { required: "Escoge si apruebas o rechazas" })}
                 value="APPROVED"
                 type="radio"
                 label="Aprobar"
@@ -144,13 +146,17 @@ function ApproveVacationLeaderModal({
                 isInvalid={!!errors.status}
               />
               <Form.Check
-                {...register("status", { required: true })}
+                {...register("status", { required: "Escoge si apruebas o rechazas" })}
                 value="REFUSED"
                 type="radio"
                 label="Rechazar"
                 id="REFUSED"
+                isInvalid={!!errors.status}
               />
             </Form.Group>
+            <ConditionalRender cond={!!errors.status}>
+              <div className="invalid-feedback d-block mb-2">{errors.status?.message}</div>
+            </ConditionalRender>
             <Form.Group className="mb-2">
               <SignatureInput
                 control={control}

@@ -19,7 +19,8 @@ function ErrorModal({ show, onHide, string }: ModalBasicProps) {
           <i className="bi bi-exclamation-triangle text-warning me-2"></i>
           Error
         </Modal.Title>
-        <p className="px-3 py-2">{string}</p>
+        {/* pre-line: respeta los saltos de línea (lista de campos con error) */}
+        <p className="px-3 py-2" style={{ whiteSpace: "pre-line" }}>{string}</p>
         <Button onClick={onHide}>Cerrar</Button>
       </Modal.Body>
     </Modal>

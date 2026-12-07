@@ -14,6 +14,7 @@ import { useModals } from "@/context/ModalContext";
 import moment from "moment";
 import DatePicker from "react-datepicker";
 import { formatCreatedAt, trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -46,6 +47,7 @@ export default function UnsubscribeEmployeeComponent({
       dischargeDate: "",
     },
   });
+  const onFormError = useFormErrorAlert();
   const [feedbackMsg, setFeedbackMsg] = useState("");
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [loading, setLoading] = useState(false);
@@ -152,7 +154,7 @@ export default function UnsubscribeEmployeeComponent({
           el tipo de baja y la fecha efectiva.
         </Alert>
 
-        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
           <fieldset disabled={loading || isSubmitting}>
 
             <Card className="border rounded-4 mb-3">

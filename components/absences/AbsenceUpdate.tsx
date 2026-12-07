@@ -13,6 +13,7 @@ import { Button, Card, Col, Form, Row } from "react-bootstrap";
 import { Entry, FieldSelect } from "../fields";
 import { useModals } from "@/context/ModalContext";
 import { trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -55,6 +56,7 @@ export default function FormUpdateAbsence({
             motiveJustify: absence?.motiveJustify ?? "",
         },
     });
+    const onFormError = useFormErrorAlert();
 
     // Asignar archivo a un slot
     const handleFileChange = (slotId: number, e: React.ChangeEvent<HTMLInputElement>) => {
@@ -142,7 +144,7 @@ export default function FormUpdateAbsence({
                 />
             </ConditionalRender>
 
-            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
                 <div className="p-2 mt-4">
 
                     {/* Header */}
@@ -172,6 +174,7 @@ export default function FormUpdateAbsence({
                                         register={register("category", { required: "La categoría es requerida" })}
                                         label="Categoría:"
                                         invalid={!!errors.category}
+                                        feedBack={errors.category?.message}
                                         options={[
                                             { label: "JUSTIFICADA", value: "justificada" },
                                             { label: "INJUSTIFICADA", value: "injustificada" },

@@ -14,6 +14,7 @@ import { useModals } from "@/context/ModalContext";
 import SuccessOverlay from "@/components/SuccessOverlay";
 import ErrorOverlay from "@/components/ErrorOverlay";
 import { trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 registerLocale("es", es);
 
@@ -44,6 +45,7 @@ function ModalAddDocuments({ idDoc, onHide, getData }: Props) {
       document: null,
     },
   });
+  const onFormError = useFormErrorAlert();
 
   const [loading] = useState(false);
 
@@ -138,7 +140,7 @@ function ModalAddDocuments({ idDoc, onHide, getData }: Props) {
         setFeedback("error");
       }
     });
-  });
+  }, onFormError);
 
   return (
     <>
@@ -250,10 +252,11 @@ function ModalAddDocuments({ idDoc, onHide, getData }: Props) {
               <Row className="g-3">
                 <Col md={12}>
                   <Entry
-                    register={register("folio", { required: true, validate: notBlank() })}
+                    register={register("folio", { required: "Este campo es requerido", validate: notBlank() })}
                     label="Folio CITT"
                     className="text-uppercase border"
                     invalid={!!errors.folio}
+                    feedBack={errors.folio?.message}
                   />
                 </Col>
               </Row>

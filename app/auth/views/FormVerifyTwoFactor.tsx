@@ -19,6 +19,7 @@ import { useForm, SubmitHandler } from "react-hook-form";
 import Image from "next/image";
 import { clearMenuCache } from "@/lib/menuCache";
 import { trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type TInputs = {
   code: string;
@@ -36,6 +37,7 @@ function FormVerifyTwoFactor() {
       code: "",
     },
   });
+  const onFormError = useFormErrorAlert();
   const router = useRouter();
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [feedbackMsg, setFeedbackMsg] = useState("");
@@ -114,7 +116,7 @@ function FormVerifyTwoFactor() {
             </div>
 
             <Form
-              onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}
+              onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}
               className="card shadow-lg border-0 rounded-4"
             >
               <fieldset className="card-body p-4" disabled={isSubmitting}>

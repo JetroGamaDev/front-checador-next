@@ -27,6 +27,7 @@ import { es } from "date-fns/locale";
 import Link from "next/link";
 import { PeriodVacation, Vacations } from "@/lib/vactions/interface";
 import { formatCreatedAt, trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 import TestAnimationComponent from "../helpers/testAnimations";
 
 registerLocale("es", es);
@@ -90,6 +91,7 @@ function CreateVacationComponent({
     setValue,
     formState: { isDirty, isSubmitting, errors },
   } = useForm<TInputs>();
+  const onFormError = useFormErrorAlert();
   const [, setLoading] = useState(false);
   const [, setMessageLoading] = useState("");
   const [feedback, setFeedback] = useState<FeedbackState>(null);
@@ -613,7 +615,7 @@ function CreateVacationComponent({
       <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
         <Row className="m-2">
           <Col xs={12}>
-            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
               <fieldset disabled={isSubmitting}>
                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
                   <div>

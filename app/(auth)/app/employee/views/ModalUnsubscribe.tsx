@@ -9,6 +9,7 @@ import { Modal, Form, Button, Spinner } from "react-bootstrap";
 import { useForm, SubmitHandler } from "react-hook-form";
 import toast from "react-hot-toast";
 import { trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 function ModalUnsubscribe({
   show,
@@ -27,6 +28,7 @@ function ModalUnsubscribe({
   }>({
     defaultValues: { dischargeReason: "", typeOfDischarge: "" },
   });
+  const onFormError = useFormErrorAlert();
 
   const { modalError, modalConfirm } = useModals();
 
@@ -59,7 +61,7 @@ function ModalUnsubscribe({
   };
 
   const handleUnsubscribe = () => {
-    modalConfirm("Confirma la baja del Empleado", handleSubmit((values) => onSubmit(trimFormValues(values))));
+    modalConfirm("Confirma la baja del Empleado", handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError));
   };
 
   return (
@@ -94,7 +96,7 @@ function ModalUnsubscribe({
               /> */}
               <FieldSelect
                 label="Tipo:"
-                register={register("typeOfDischarge", { required: true })}
+                register={register("typeOfDischarge", { required: "Este campo es requerido" })}
                 options={[
                   { label: "Despido", value: "despido" },
                   { label: "Renuncia", value: "renuncia" },
@@ -102,6 +104,7 @@ function ModalUnsubscribe({
                   { label: "Jubilación", value: "jubilación" },
                 ]}
                 invalid={!!errors.typeOfDischarge}
+                feedBack={errors.typeOfDischarge?.message}
               />
             </FieldGroupFluid>
           </fieldset>

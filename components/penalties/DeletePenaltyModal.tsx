@@ -16,6 +16,7 @@ import { Entry } from "../fields";
 import { useRouter } from "next/navigation";
 import { deletePenalty } from "@/app/actions/penalties-actions";
 import { trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 registerLocale("es", es);
 
@@ -40,6 +41,7 @@ export default function DeletePenaltyModal({
     } = useForm<IDeleteIncidenece>({
         // defaultValues: DEFAULT_VALUES,
     });
+    const onFormError = useFormErrorAlert();
 
     const router = useRouter();
     const [feedback, setFeedback] = useState<FeedbackState>(null);
@@ -119,7 +121,7 @@ export default function DeletePenaltyModal({
 
                         <p className="text-muted">Registra la razón  por la cual se elimina la penalización</p>
 
-                        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+                        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
 
                             <Card className="rounded-4 shadow-sm mt-2">
                                 <Col md={12}>

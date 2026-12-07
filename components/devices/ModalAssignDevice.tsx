@@ -15,6 +15,7 @@ import { es } from "date-fns/locale";
 import { useModals } from "@/context/ModalContext";
 import { AssignDevice } from "@/app/actions/devices-actions";
 import { formatCreatedAt, trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 import { AssigneeType, AssigneeTypeToggle, ExternalPersonFields } from "./ExternalPerson";
 
 registerLocale("es", es);
@@ -50,6 +51,7 @@ export default function ModalAssignDevice({
     } = useForm<IAssignDevice>({
         // defaultValues: ,
     });
+    const onFormError = useFormErrorAlert();
 
     //CONST
     const [loading] = useState(false);
@@ -190,7 +192,7 @@ export default function ModalAssignDevice({
                 </div>
 
 
-                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
 
                     <Row className="g-3">
                         <Col md={12}>
@@ -322,6 +324,7 @@ export default function ModalAssignDevice({
                                             register={register("phoneNumber", { required: false })}
                                             label=""
                                             invalid={!!errors.phoneNumber}
+                                            feedBack={errors.phoneNumber?.message}
                                             className="border text-uppercase"
                                             prefix="+52"
                                         />
@@ -342,6 +345,7 @@ export default function ModalAssignDevice({
                                             register={register("extentionNumber", { required: false })}
                                             label=""
                                             invalid={!!errors.extentionNumber}
+                                            feedBack={errors.extentionNumber?.message}
                                             className="border text-uppercase"
                                         />
                                     </Card.Body>
@@ -361,6 +365,7 @@ export default function ModalAssignDevice({
                                             register={register("emailCompany", { required: false })}
                                             label=""
                                             invalid={!!errors.emailCompany}
+                                            feedBack={errors.emailCompany?.message}
                                             className="border text-uppercase"
                                         />
                                     </Card.Body>
@@ -378,6 +383,7 @@ export default function ModalAssignDevice({
                                             register={register("emailGmail", { required: false })}
                                             label=""
                                             invalid={!!errors.emailGmail}
+                                            feedBack={errors.emailGmail?.message}
                                             className="border text-uppercase"
                                         />
                                     </Card.Body>

@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Alert, Button, Card, Col, Form, Row } from "react-bootstrap";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type TInputs = {
   nameDocument: string;
@@ -36,6 +37,7 @@ export default function NewDocumentEmployeeComponent({
       nameDocument: "",
     },
   });
+  const onFormError = useFormErrorAlert();
 
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [feedbackMsg, setFeedbackMsg] = useState("");
@@ -102,7 +104,7 @@ export default function NewDocumentEmployeeComponent({
         únicamente al expediente de este empleado.
       </Alert>
 
-      <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+      <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
         <fieldset disabled={loading || isSubmitting}>
 
           <Card className="border rounded-4 mb-3">

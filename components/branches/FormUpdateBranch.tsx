@@ -13,6 +13,7 @@ import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
 import { updateBranch } from "@/app/actions/branches-actionst";
 import { trimFormValues, notBlank, textLength, onlyLetters, matches } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -51,6 +52,7 @@ export default function FormUpdateBranch({
   } = useForm<Branch>({
     defaultValues: getDefaultValues(branch),
   });
+  const onFormError = useFormErrorAlert();
 
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -138,7 +140,7 @@ export default function FormUpdateBranch({
           </span>
         </div>
 
-        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
           <fieldset disabled={loading || isSubmitting}>
 
             <Card className="border rounded-4 mb-3">

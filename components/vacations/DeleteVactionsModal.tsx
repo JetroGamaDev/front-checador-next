@@ -16,6 +16,7 @@
   import { useRouter } from "next/navigation";
 import { deleteVacations } from "@/app/actions/vacations-actions";
 import { trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
   
   registerLocale("es", es);
   
@@ -41,6 +42,7 @@ import { trimFormValues, notBlank } from "@/lib/helpers";
           formState: { errors },
       } = useForm<IDeleteIncidenece>({
       });
+      const onFormError = useFormErrorAlert();
   
       const router = useRouter();
       const [feedback, setFeedback] = useState<FeedbackState>(null);
@@ -121,7 +123,7 @@ import { trimFormValues, notBlank } from "@/lib/helpers";
   
                           <p className="text-muted">Registra la razón  por la cual se elimina la solicitud</p>
   
-                          <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+                          <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
   
                               <Card className="rounded-4 shadow-sm mt-2">
                                   <Col md={12}>

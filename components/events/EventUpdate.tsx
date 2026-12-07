@@ -14,6 +14,7 @@ import { fetchChecadorStatus, fetchChecadorTypes } from "@/app/actions/eventos-a
 import DatePicker from "react-datepicker";
 import moment from "moment-timezone";
 import { formatDateHours, trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -63,6 +64,7 @@ export default function FormUpdateEvent({
             dateHour: initialDateHour,
         },
     });
+    const onFormError = useFormErrorAlert();
 
     const [feedback, setFeedback] = useState<FeedbackState>(null);
     const [feedbackMsg, setFeedbackMsg] = useState("");
@@ -192,7 +194,7 @@ export default function FormUpdateEvent({
                 />
             </ConditionalRender>
 
-            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
                 <div className="p-2 mt-4">
 
                     <div className="d-flex align-items-center justify-content-between mb-4">
@@ -217,26 +219,28 @@ export default function FormUpdateEvent({
                             <Row className="g-3">
                                 <Col md={6}>
                                     <FieldSelect
-                                        register={register("type", { required: true })}
+                                        register={register("type", { required: "Este campo es requerido" })}
                                         options={checadorTypes.map((t) => ({
                                             label: t.replace(/_/g, " ").toUpperCase(),
                                             value: t,
                                         }))}
                                         label="Evento:"
                                         invalid={!!errors.type}
+                                        feedBack={errors.type?.message}
                                         className="border"
                                     />
                                 </Col>
 
                                 <Col md={6}>
                                     <FieldSelect
-                                        register={register("status", { required: true })}
+                                        register={register("status", { required: "Este campo es requerido" })}
                                         options={checadorStatus.map((ev) => ({
                                             label: ev.replace(/_/g, " ").toUpperCase(),
                                             value: ev,
                                         }))}
                                         label="Status:"
                                         invalid={!!errors.status}
+                                        feedBack={errors.status?.message}
                                         className="border"
                                     />
                                 </Col>

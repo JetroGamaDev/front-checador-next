@@ -18,6 +18,7 @@ import Loading from "../LoadingSpinner";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
 import { trimFormValues, notBlank, textLength, onlyLetters, userPassword } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -67,6 +68,7 @@ export default function CreateUserComponent({
   } = useForm<TInputs>({
     defaultValues: DEFAULT_VALUES,
   });
+  const onFormError = useFormErrorAlert();
 
 
 
@@ -154,7 +156,7 @@ export default function CreateUserComponent({
       <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
         <Row className="m-2">
           <Col xs={12} md={12} lg={12}>
-            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
               <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
                 <div>
                   <h1 className="mb-1">Crear Usuario</h1>

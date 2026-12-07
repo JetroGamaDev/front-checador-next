@@ -13,6 +13,7 @@ import { useState } from "react";
 import { Button, Form, Modal } from "react-bootstrap";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -36,6 +37,7 @@ function SignatureDohModal({
     watch,
     formState: { isSubmitting, errors },
   } = useForm<TInputs>({ defaultValues: { withPay: "" } });
+  const onFormError = useFormErrorAlert();
 
   const status = watch("status");
   const withPay = watch("withPay");
@@ -138,16 +140,19 @@ function SignatureDohModal({
         <Modal.Header closeButton>
           <Modal.Title>Aprobación de permiso</Modal.Title>
         </Modal.Header>
-        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
           <Modal.Body>
             <Form.Check
-              {...register("status", { required: true })}
+              {...register("status", { required: "Marca «Enterado» para continuar" })}
               value="APPROVED"
               type="radio"
               label="Enterado"
               id="APPROVED"
               isInvalid={!!errors.status}
             />
+            <ConditionalRender cond={!!errors.status}>
+              <div className="invalid-feedback d-block mb-2">{errors.status?.message}</div>
+            </ConditionalRender>
 
             <ConditionalRender cond={status === "APPROVED"}>
               <Form.Group className="my-3">
@@ -157,7 +162,7 @@ function SignatureDohModal({
                 <div className="d-flex gap-4">
                   <Form.Check
                     {...register("withPay", {
-                      validate: (v) => status !== "APPROVED" || v === "yes" || v === "no",
+                      validate: (v) => status !== "APPROVED" || v === "yes" || v === "no" || "Indica si el permiso es con goce de sueldo",
                     })}
                     value="yes"
                     type="radio"
@@ -174,6 +179,9 @@ function SignatureDohModal({
                     isInvalid={!!errors.withPay}
                   />
                 </div>
+                <ConditionalRender cond={!!errors.withPay}>
+                  <div className="invalid-feedback d-block">{errors.withPay?.message}</div>
+                </ConditionalRender>
               </Form.Group>
             </ConditionalRender>
             <SignatureInput

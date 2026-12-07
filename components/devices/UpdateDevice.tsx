@@ -15,6 +15,7 @@ import { useModals } from "@/context/ModalContext";
 import { updateDevice } from "@/app/actions/devices-actions";
 import { useRouter } from "next/navigation";
 import { formatCreatedAt, formatDateMx, trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -79,6 +80,7 @@ export default function FormUpdateDevice({
     } = useForm<IDevices>({
         defaultValues: getDefaultValues(device),
     });
+    const onFormError = useFormErrorAlert();
 
     //CONST
     const router = useRouter();
@@ -196,7 +198,7 @@ export default function FormUpdateDevice({
                 </div>
             </div>
 
-            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
                 {/* DATOS BASICOS */}
                 <Card className="border rounded-4 mb-3">
                     <Card.Body>
