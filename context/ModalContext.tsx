@@ -19,7 +19,7 @@ export const useModals = () => {
   const ctx = useContext(ModalContext);
   if (!ctx) throw new Error("useModals debe usarse dentro de ModalProvider");
   return ctx;
-};
+}; 
 
 export const ModalProvider = ({ children }: { children: ReactNode }) => {
   const [modalType, setModalType] = useState<ModalType>(null);
