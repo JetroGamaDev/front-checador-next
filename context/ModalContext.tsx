@@ -31,7 +31,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
 
   const hideModal = () => {
     setModalType(null);
-    setMessage("");
+    setMessage(""); 
     setOnConfirm(undefined);
   };
 
