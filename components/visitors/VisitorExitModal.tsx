@@ -6,17 +6,20 @@ import { useModals } from "@/context/ModalContext";
 import ModalBlur from "../ModalBlur";
 import { SignatureInput } from "../fields";
 import { IVisitor } from "@/lib/visitors/interface";
-import { formatDateHours } from "@/lib/helpers";
+import { formatDateHours, trimFormValues } from "@/lib/helpers";
 
 //Registrar la salida de un visitante con su firma (la hora la pone el back)
 export default function VisitorExitModal({
     visitor,
     onClose,
     onSubmit,
+    saving = false,
 }: {
     visitor: IVisitor;
     onClose: () => void;
     onSubmit: (signature: string) => void;
+    // Viene del padre (feedback === "loading"): evita registrar la salida dos veces
+    saving?: boolean;
 }) {
     const { control, register, handleSubmit } = useForm<{ signature: string }>({
         defaultValues: { signature: "" },
@@ -64,7 +67,7 @@ export default function VisitorExitModal({
                         </Card.Body>
                     </Card>
 
-                    <Form onSubmit={handleSubmit(submit)}>
+                    <Form onSubmit={handleSubmit((values) => submit(trimFormValues(values)))}>
                         <Card className="rounded-4 shadow-sm">
                             <Card.Body className="p-3 p-md-4">
                                 <div className="fw-semibold mb-2">Firma de salida:</div>
@@ -80,7 +83,7 @@ export default function VisitorExitModal({
                             <Button type="button" variant="secondary" onClick={onClose}>
                                 Cancelar
                             </Button>
-                            <Button type="submit" variant="success">
+                            <Button type="submit" variant="success" disabled={saving}>
                                 Registrar salida
                             </Button>
                         </div>

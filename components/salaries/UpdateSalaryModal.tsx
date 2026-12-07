@@ -12,6 +12,8 @@ import { updateSalary } from "@/app/actions/salaries-actions";
 import ErrorOverlay from "../ErrorOverlay";
 import SuccessOverlay from "../SuccessOverlay";
 import { EntryNumber } from "../fields/EntryFieldNumber";
+import { trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -25,6 +27,7 @@ export default function UpdateSalaryModal({
         handleSubmit,
         formState: { errors, isSubmitting },
     } = useForm<INewSalary>();
+    const onFormError = useFormErrorAlert();
 
     const { modalConfirm } = useModals();
     const [feedback, setFeedback] = useState<FeedbackState>(null);
@@ -97,7 +100,7 @@ export default function UpdateSalaryModal({
                     </span>
                 </div>
 
-                <Form onSubmit={handleSubmit(onSubmit)}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
 
                     <Card className="rounded-4 border shadow-sm">
                         <Card.Body className="p-4">

@@ -12,6 +12,8 @@ import { SubmitHandler, useForm } from "react-hook-form";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
 import { updateBranch } from "@/app/actions/branches-actionst";
+import { trimFormValues, notBlank, textLength, onlyLetters, matches } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -50,6 +52,7 @@ export default function FormUpdateBranch({
   } = useForm<Branch>({
     defaultValues: getDefaultValues(branch),
   });
+  const onFormError = useFormErrorAlert();
 
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -137,7 +140,7 @@ export default function FormUpdateBranch({
           </span>
         </div>
 
-        <Form onSubmit={handleSubmit(onSubmit)}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
           <fieldset disabled={loading || isSubmitting}>
 
             <Card className="border rounded-4 mb-3">
@@ -150,7 +153,8 @@ export default function FormUpdateBranch({
                 <Row className="g-3">
                   <Col md={12}>
                     <Entry
-                      register={register("name", { required: "Este campo es requerido" })}
+                      register={register("name", { required: "Este campo es requerido", validate: { notBlank: notBlank("Este campo es requerido"), length: textLength(2, 50), letters: onlyLetters } })}
+                      maxLength={50}
                       label="Nombre:"
                       invalid={!!errors.name}
                       feedBack={errors.name?.message}
@@ -171,7 +175,8 @@ export default function FormUpdateBranch({
                 <Row className="g-3">
                   <Col md={8}>
                     <Entry
-                      register={register("street", { required: "Este campo es requerido" })}
+                      register={register("street", { required: "Este campo es requerido", validate: { notBlank: notBlank("Este campo es requerido"), length: textLength(2, 100) } })}
+                      maxLength={100}
                       label="Calle:"
                       invalid={!!errors.street}
                       feedBack={errors.street?.message}
@@ -181,7 +186,8 @@ export default function FormUpdateBranch({
 
                   <Col md={4}>
                     <Entry
-                      register={register("numberOut", { required: "Número exterior es requerido" })}
+                      register={register("numberOut", { required: "Número exterior es requerido", validate: { notBlank: notBlank("Número exterior es requerido"), length: textLength(1, 10) } })}
+                      maxLength={10}
                       label="Ext:"
                       invalid={!!errors.numberOut}
                       feedBack={errors.numberOut?.message}
@@ -191,7 +197,8 @@ export default function FormUpdateBranch({
 
                   <Col md={4}>
                     <Entry
-                      register={register("numberIn")}
+                      register={register("numberIn", { validate: textLength(0, 10) })}
+                      maxLength={10}
                       label="Int:"
                       invalid={!!errors.numberIn}
                       feedBack={errors.numberIn?.message}
@@ -201,7 +208,8 @@ export default function FormUpdateBranch({
 
                   <Col md={4}>
                     <Entry
-                      register={register("zipCode")}
+                      register={register("zipCode", { validate: matches(/^(?:[1-9]\d{3,4}|0[1-9]\d{3})$/, "El C.P. debe tener 4 o 5 dígitos") })}
+                      maxLength={5}
                       label="C.P.:"
                       invalid={!!errors.zipCode}
                       feedBack={errors.zipCode?.message}
@@ -211,7 +219,8 @@ export default function FormUpdateBranch({
 
                   <Col md={4}>
                     <Entry
-                      register={register("neighborhood", { required: "Colonia es requerida" })}
+                      register={register("neighborhood", { required: "Colonia es requerida", validate: { notBlank: notBlank("Colonia es requerida"), length: textLength(2, 100) } })}
+                      maxLength={100}
                       label="Colonia:"
                       invalid={!!errors.neighborhood}
                       feedBack={errors.neighborhood?.message}
@@ -221,7 +230,8 @@ export default function FormUpdateBranch({
 
                   <Col md={6}>
                     <Entry
-                      register={register("municipality", { required: "Municipio es requerido" })}
+                      register={register("municipality", { required: "Municipio es requerido", validate: { notBlank: notBlank("Municipio es requerido"), length: textLength(2, 50) } })}
+                      maxLength={50}
                       label="Municipio:"
                       invalid={!!errors.municipality}
                       feedBack={errors.municipality?.message}
@@ -231,7 +241,8 @@ export default function FormUpdateBranch({
 
                   <Col md={6}>
                     <Entry
-                      register={register("state", { required: "Estado es requerido" })}
+                      register={register("state", { required: "Estado es requerido", validate: { notBlank: notBlank("Estado es requerido"), length: textLength(2, 50) } })}
+                      maxLength={50}
                       label="Estado:"
                       invalid={!!errors.state}
                       feedBack={errors.state?.message}
@@ -241,7 +252,8 @@ export default function FormUpdateBranch({
 
                   <Col md={12}>
                     <Entry
-                      register={register("country", { required: "País es requerido" })}
+                      register={register("country", { required: "País es requerido", validate: { notBlank: notBlank("País es requerido"), length: textLength(2, 50) } })}
+                      maxLength={50}
                       label="País:"
                       invalid={!!errors.country}
                       feedBack={errors.country?.message}

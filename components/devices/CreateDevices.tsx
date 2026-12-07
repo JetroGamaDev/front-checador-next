@@ -19,7 +19,8 @@ import { useModals } from "@/context/ModalContext";
 import { AssigneeType, AssigneeTypeToggle, ExternalPersonFields } from "./ExternalPerson";
 import { createDevice } from "@/app/actions/devices-actions";
 import DnsBadgeInput from "./DnsBadgeInput";
-import { formatCreatedAt } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 
 registerLocale("es", es);
@@ -105,6 +106,7 @@ export default function CreateDeviceComponent({
     } = useForm<IDevices>({
         defaultValues: DEFAULT_VALUES,
     });
+    const onFormError = useFormErrorAlert();
 
     //CONST
     const [feedback, setFeedback] = useState<FeedbackState>(null);
@@ -307,7 +309,7 @@ export default function CreateDeviceComponent({
             <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
                 <Row className="m-2">
                     <Col xs={12}>
-                        <Form onSubmit={handleSubmit(onSubmit)}>
+                        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
                             <fieldset disabled={isSubmitting}>
                                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-sm-center gap-3 mb-4">
                                     <div>
@@ -368,7 +370,7 @@ export default function CreateDeviceComponent({
                                                 <Row className="g-3">
                                                     <Col md={12}>
                                                         <Entry
-                                                            register={register("name", { required: "El nombre es requerido" })}
+                                                            register={register("name", { required: "El nombre es requerido", validate: notBlank("El nombre es requerido") })}
                                                             label={"Nombre del dispositivo:"}
                                                             type="string"
                                                             invalid={!!errors.name}
@@ -439,7 +441,8 @@ export default function CreateDeviceComponent({
                                                     <Col md={6}>
                                                         <Entry
                                                             register={register("specs.brand", {
-                                                                required: "Campo requerido"
+                                                                required: "Campo requerido",
+                                                                validate: notBlank("Campo requerido"),
                                                             })}
                                                             label="Marca:"
                                                             invalid={!!errors.specs?.brand}
@@ -451,7 +454,8 @@ export default function CreateDeviceComponent({
                                                     <Col md={6}>
                                                         <Entry
                                                             register={register("specs.model", {
-                                                                required: "Campo requerido"
+                                                                required: "Campo requerido",
+                                                                validate: notBlank("Campo requerido"),
                                                             })}
                                                             label="Modelo:"
                                                             invalid={!!errors.specs?.model}
@@ -464,7 +468,8 @@ export default function CreateDeviceComponent({
                                                     <Col md={6}>
                                                         <Entry
                                                             register={register("specs.serialNumber", {
-                                                                required: "Campo requerido"
+                                                                required: "Campo requerido",
+                                                                validate: notBlank("Campo requerido"),
                                                             })}
                                                             label="Número de serie:"
                                                             invalid={!!errors.specs?.serialNumber}
@@ -507,7 +512,8 @@ export default function CreateDeviceComponent({
                                                     <Col md={6}>
                                                         <Entry
                                                             register={register("specs.processor", {
-                                                                required: "Campo requerido"
+                                                                required: "Campo requerido",
+                                                                validate: notBlank("Campo requerido"),
                                                             })}
                                                             label="Procesador:"
                                                             invalid={!!errors.specs?.processor}
@@ -519,7 +525,8 @@ export default function CreateDeviceComponent({
                                                     <Col md={6}>
                                                         <Entry
                                                             register={register("specs.ram", {
-                                                                required: "Campo requerido"
+                                                                required: "Campo requerido",
+                                                                validate: notBlank("Campo requerido"),
                                                             })}
                                                             label="Ram:"
                                                             invalid={!!errors.specs?.ram}
@@ -531,7 +538,8 @@ export default function CreateDeviceComponent({
                                                     <Col md={6}>
                                                         <Entry
                                                             register={register("specs.storage", {
-                                                                required: "Campo requerido"
+                                                                required: "Campo requerido",
+                                                                validate: notBlank("Campo requerido"),
                                                             })}
                                                             label="Almacenamiento:"
                                                             invalid={!!errors.specs?.storage}
@@ -565,7 +573,8 @@ export default function CreateDeviceComponent({
                                                     <Col md={6}>
                                                         <Entry
                                                             register={register("specs.osVersion", {
-                                                                required: "Campo requerido"
+                                                                required: "Campo requerido",
+                                                                validate: notBlank("Campo requerido"),
                                                             })}
                                                             label="Versión os:"
                                                             invalid={!!errors.specs?.osVersion}
@@ -1102,6 +1111,7 @@ export default function CreateDeviceComponent({
                                                                     register={register("currentAssignment.phoneNumber", { required: false })}
                                                                     label="Celular:"
                                                                     invalid={!!errors.currentAssignment?.phoneNumber}
+                                                                    feedBack={errors.currentAssignment?.phoneNumber?.message}
                                                                     className="border text-uppercase"
                                                                     prefix="+52"
                                                                 />
@@ -1115,6 +1125,7 @@ export default function CreateDeviceComponent({
                                                                     label="Pin:"
                                                                     type={showPin ? "text" : "password"}
                                                                     invalid={!!errors.currentAssignment?.pinPhone}
+                                                                    feedBack={errors.currentAssignment?.pinPhone?.message}
                                                                     className="border"
                                                                     suffix={
                                                                         <button
@@ -1136,6 +1147,7 @@ export default function CreateDeviceComponent({
                                                                     register={register("currentAssignment.extentionNumber", { required: false })}
                                                                     label="Número de extensión:"
                                                                     invalid={!!errors.currentAssignment?.extentionNumber}
+                                                                    feedBack={errors.currentAssignment?.extentionNumber?.message}
                                                                     className="border text-uppercase"
                                                                 />
                                                             </Col>
@@ -1147,6 +1159,7 @@ export default function CreateDeviceComponent({
                                                                     register={register("currentAssignment.emailCompany", { required: false })}
                                                                     label="Correo Corporativo:"
                                                                     invalid={!!errors.currentAssignment?.emailCompany}
+                                                                    feedBack={errors.currentAssignment?.emailCompany?.message}
                                                                     className="border"
                                                                 />
                                                             </Col>
@@ -1159,6 +1172,7 @@ export default function CreateDeviceComponent({
                                                                     register={register("currentAssignment.emailGmail", { required: false })}
                                                                     label="Correo Gmail:"
                                                                     invalid={!!errors.currentAssignment?.emailGmail}
+                                                                    feedBack={errors.currentAssignment?.emailGmail?.message}
                                                                     className="border"
                                                                 />
                                                             </Col>

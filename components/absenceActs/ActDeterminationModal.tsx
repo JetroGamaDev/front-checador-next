@@ -14,6 +14,8 @@ import Loading from "../LoadingSpinner";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
 import { formatFileSize } from "./ActShared";
+import { trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -60,6 +62,7 @@ export default function ActDeterminationModal({
     } = useForm<TInputs>({
         defaultValues: { result: "", proofPresented: "", signature: "" },
     });
+    const onFormError = useFormErrorAlert();
 
     const result = watch("result");
     const justified = result === "JUSTIFICADA";
@@ -162,7 +165,7 @@ export default function ActDeterminationModal({
                         Al guardarla, el acta queda concluida y el PDF se agrega a los documentos del empleado.
                     </p>
 
-                    <Form onSubmit={handleSubmit(onSubmit)} noValidate autoComplete="off">
+                    <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)} noValidate autoComplete="off">
                         <Form.Group className="mb-3">
                             <Form.Label className="fw-semibold d-block">Resultado</Form.Label>
                             <Form.Check

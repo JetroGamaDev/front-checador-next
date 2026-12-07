@@ -20,7 +20,8 @@ import { EmployeeRef, IConfigSystem } from "@/app/actions/configSystem-actions";
 import { findEmployeeById } from "@/app/actions/employee-actions";
 import DatePicker from "react-datepicker";
 import moment from "moment";
-import { formatCreatedAt } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
@@ -53,6 +54,7 @@ export default function CreateOvertimeComponent({
     } = useForm<TInputsOvertime>({
         defaultValues: DEFAULT_VALUES,
     });
+    const onFormError = useFormErrorAlert();
 
     const session = useSessionSnapshot();
     const [feedback, setFeedback] = useState<FeedbackState>(null);
@@ -446,7 +448,7 @@ export default function CreateOvertimeComponent({
             <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
                 <Row className="m-2">
                     <Col xs={12}>
-                        <Form onSubmit={handleSubmit(onSubmit)}>
+                        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
                             <fieldset disabled={isSubmitting}>
                                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-sm-center gap-3 mb-4">
                                     <div>
@@ -521,9 +523,11 @@ export default function CreateOvertimeComponent({
                                                             <FieldSelect
                                                                 readonly={readInput}
                                                                 register={register("idLeader", {
-                                                                    required: true,
+                                                                    required: "Este campo es requerido",
                                                                     setValueAs: (v) => (v === "" ? null : Number(v)),
                                                                 })}
+                                                                invalid={!!errors.idLeader}
+                                                                feedBack={errors.idLeader?.message}
                                                                 options={leaderOptions}
                                                                 label="Líder:"
                                                                 className="text-uppercase border"
@@ -532,7 +536,9 @@ export default function CreateOvertimeComponent({
 
                                                         <Col md={6}>
                                                             <FieldSelect
-                                                                register={register("idPersonDoh", { required: true })}
+                                                                register={register("idPersonDoh", { required: "Este campo es requerido" })}
+                                                                invalid={!!errors.idPersonDoh}
+                                                                feedBack={errors.idPersonDoh?.message}
                                                                 options={
                                                                     dohMap?.employee
                                                                         ? [{
@@ -549,7 +555,7 @@ export default function CreateOvertimeComponent({
 
                                                         <Col md={12}>
                                                             <Entry
-                                                                register={register("motive", { required: "El motivo es requerido" })}
+                                                                register={register("motive", { required: "El motivo es requerido", validate: notBlank("El motivo es requerido") })}
                                                                 label="Motivo:"
                                                                 type="text"
                                                                 invalid={!!errors.motive}

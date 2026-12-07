@@ -210,6 +210,19 @@ export default function PendingChecksTableClient({
 
     return (
         <>
+            {/* El modal va antes de los avisos en el DOM: "Guardando..." y el resultado quedan encima (mismo zIndex) */}
+            {review && (
+                <ModalBlur onClose={() => setReview(null)}>
+                    <ReviewPendingCheckModal
+                        pendingCheck={review.pendingCheck}
+                        action={review.action}
+                        onHide={() => setReview(null)}
+                        onConfirm={handleReview}
+                        saving={feedback === "loading"}
+                    />
+                </ModalBlur>
+            )}
+
             <ConditionalRender cond={feedback === "loading"}>
                 <Loading message={feedbackMsg || "Cargando..."} />
             </ConditionalRender>
@@ -527,17 +540,6 @@ export default function PendingChecksTableClient({
                         </Card>
                     </Col>
                 </Row>
-
-                {review && (
-                    <ModalBlur onClose={() => setReview(null)}>
-                        <ReviewPendingCheckModal
-                            pendingCheck={review.pendingCheck}
-                            action={review.action}
-                            onHide={() => setReview(null)}
-                            onConfirm={handleReview}
-                        />
-                    </ModalBlur>
-                )}
             </Container>
         </>
     );

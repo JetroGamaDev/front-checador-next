@@ -6,7 +6,8 @@ import { useModals } from "@/context/ModalContext";
 import { Entry } from "../fields";
 import ConditionalRender from "../ConditionalRender";
 import { IPendingCheck } from "@/lib/pendingChecks/interface";
-import { formatDateHours } from "@/lib/helpers";
+import { formatDateHours, textLength, trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type ReviewAction = "VALIDADA" | "RECHAZADA";
 
@@ -20,11 +21,14 @@ export default function ReviewPendingCheckModal({
     action,
     onHide,
     onConfirm,
+    saving = false,
 }: {
     pendingCheck: IPendingCheck;
     action: ReviewAction;
     onHide: () => void;
     onConfirm: (notes: string) => void;
+    // Viene del padre (feedback === "loading"): evita mandar la revisión dos veces
+    saving?: boolean;
 }) {
     const isReject = action === "RECHAZADA";
 
@@ -35,6 +39,7 @@ export default function ReviewPendingCheckModal({
     } = useForm<TReviewInputs>({
         defaultValues: { notes: "" },
     });
+    const onFormError = useFormErrorAlert();
 
     const { modalConfirm } = useModals();
 
@@ -79,16 +84,20 @@ export default function ReviewPendingCheckModal({
                     </Alert>
                 </ConditionalRender>
 
-                <Form onSubmit={handleSubmit(onSubmit)}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
                     <Card className="rounded-4 shadow-sm mt-3">
                         <Card.Body className="p-4">
                             <Entry
                                 register={register("notes", {
-                                    validate: (value) =>
-                                        !isReject ||
-                                        value.trim().length >= 5 ||
-                                        "El motivo es requerido (mínimo 5 caracteres)",
+                                    validate: {
+                                        reason: (value) =>
+                                            !isReject ||
+                                            value.trim().length >= 5 ||
+                                            "El motivo es requerido (mínimo 5 caracteres)",
+                                        length: textLength(0, 500),
+                                    },
                                 })}
+                                maxLength={500}
                                 invalid={!!errors.notes}
                                 label={isReject ? "Motivo del rechazo:" : "Notas (opcional):"}
                                 feedBack={errors.notes?.message}
@@ -104,7 +113,7 @@ export default function ReviewPendingCheckModal({
                             Cancelar
                         </Button>
 
-                        <Button variant={isReject ? "danger" : "success"} type="submit">
+                        <Button variant={isReject ? "danger" : "success"} type="submit" disabled={saving}>
                             {isReject ? "Rechazar" : "Validar"}
                         </Button>
                     </div>

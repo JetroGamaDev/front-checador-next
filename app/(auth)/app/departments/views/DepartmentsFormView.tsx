@@ -20,6 +20,8 @@ import { useForm, SubmitHandler } from "react-hook-form";
 import toast from "react-hot-toast";
 import OverLay from "@/components/templates/OverLay";
 import { deletePosition } from "@/app/actions/positions-actions";
+import { trimFormValues, notBlank, textLength, onlyLetters } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 function DepartmentsFormView({
   department,
@@ -38,6 +40,7 @@ function DepartmentsFormView({
     handleSubmit,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<Department>();
+  const onFormError = useFormErrorAlert();
 
   const [puestos] = watch(["positions"]);
 
@@ -133,20 +136,22 @@ function DepartmentsFormView({
         name={department?.nameDepartment || null}
         id={id}
         isDirty={isDirty}
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}
         title="Departamento"
       >
         <FieldGroup>
           <Entry
             register={register("nameDepartment", {
               required: "Este campo es requerido",
+              validate: { notBlank: notBlank("Este campo es requerido"), length: textLength(2, 50), letters: onlyLetters },
             })}
+            maxLength={50}
             label="Nombre:"
             invalid={!!errors.nameDepartment}
             feedBack={errors.nameDepartment?.message}
             className="text-uppercase"
           />
-          <Entry register={register("description")} label="Descripción:" />
+          <Entry register={register("description", { validate: textLength(0, 50) })} maxLength={50} invalid={!!errors.description} feedBack={errors.description?.message} label="Descripción:" />
         </FieldGroup>
         <FieldGroup>
           <RelationField

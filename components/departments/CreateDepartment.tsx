@@ -12,6 +12,8 @@ import { Button, Card, Col, Container, Form, Row } from "react-bootstrap";
 import { SubmitHandler, useForm } from "react-hook-form";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
+import { trimFormValues, notBlank, textLength, onlyLetters } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -36,6 +38,7 @@ export default function CreateDepartmentComponent({
   } = useForm<Department>({
     defaultValues: DEFAULT_VALUES,
   });
+  const onFormError = useFormErrorAlert();
 
   const { modalConfirm } = useModals();
   const router = useRouter();
@@ -107,7 +110,7 @@ export default function CreateDepartmentComponent({
       <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
         <Row className="m-2">
           <Col xs={12}>
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
               <fieldset disabled={isSubmitting || loading}>
                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
                   <div>
@@ -166,7 +169,9 @@ export default function CreateDepartmentComponent({
                               <Entry
                                 register={register("nameDepartment", {
                                   required: "Este campo es requerido",
+                                  validate: { notBlank: notBlank("Este campo es requerido"), length: textLength(2, 50), letters: onlyLetters },
                                 })}
+                                maxLength={50}
                                 label="Nombre:"
                                 invalid={!!errors.nameDepartment}
                                 feedBack={errors.nameDepartment?.message}
@@ -192,8 +197,9 @@ export default function CreateDepartmentComponent({
                             <Col md={12}>
                               <Entry
                                 register={register("description", {
-                                  validate: (value) => !!String(value ?? "").trim() || "Este campo es requerido",
+                                  validate: { filled: (value) => !!String(value ?? "").trim() || "Este campo es requerido", length: textLength(0, 50) },
                                 })}
+                                maxLength={50}
                                 label="Descripción:"
                                 invalid={!!errors.description}
                                 feedBack={errors.description?.message}

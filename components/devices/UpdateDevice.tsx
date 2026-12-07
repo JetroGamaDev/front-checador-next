@@ -14,7 +14,8 @@ import DnsBadgeInput from "./DnsBadgeInput";
 import { useModals } from "@/context/ModalContext";
 import { updateDevice } from "@/app/actions/devices-actions";
 import { useRouter } from "next/navigation";
-import { formatCreatedAt, formatDateMx } from "@/lib/helpers";
+import { formatCreatedAt, formatDateMx, trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -79,6 +80,7 @@ export default function FormUpdateDevice({
     } = useForm<IDevices>({
         defaultValues: getDefaultValues(device),
     });
+    const onFormError = useFormErrorAlert();
 
     //CONST
     const router = useRouter();
@@ -196,7 +198,7 @@ export default function FormUpdateDevice({
                 </div>
             </div>
 
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
                 {/* DATOS BASICOS */}
                 <Card className="border rounded-4 mb-3">
                     <Card.Body>
@@ -208,7 +210,7 @@ export default function FormUpdateDevice({
                         <Row className="g-3">
                             <Col md={12}>
                                 <Entry
-                                    register={register("name", { required: "El nombre es requerido" })}
+                                    register={register("name", { required: "El nombre es requerido", validate: notBlank("El nombre es requerido") })}
                                     label="Nombre del dispositivo:"
                                     type="string"
                                     invalid={!!errors.name}
@@ -279,7 +281,8 @@ export default function FormUpdateDevice({
                             <Col md={6}>
                                 <Entry
                                     register={register("specs.brand", {
-                                        required: "Campo requerido"
+                                        required: "Campo requerido",
+                                        validate: notBlank("Campo requerido"),
                                     })}
                                     label="Marca:"
                                     invalid={!!errors.type}
@@ -291,7 +294,8 @@ export default function FormUpdateDevice({
                             <Col md={6}>
                                 <Entry
                                     register={register("specs.model", {
-                                        required: "Campo requerido"
+                                        required: "Campo requerido",
+                                        validate: notBlank("Campo requerido"),
                                     })}
                                     label="Modelo:"
                                     invalid={!!errors.type}
@@ -304,7 +308,8 @@ export default function FormUpdateDevice({
                             <Col md={6}>
                                 <Entry
                                     register={register("specs.serialNumber", {
-                                        required: "Campo requerido"
+                                        required: "Campo requerido",
+                                        validate: notBlank("Campo requerido"),
                                     })}
                                     label="Número de serie:"
                                     invalid={!!errors.type}
@@ -347,7 +352,8 @@ export default function FormUpdateDevice({
                             <Col md={6}>
                                 <Entry
                                     register={register("specs.processor", {
-                                        required: "Campo requerido"
+                                        required: "Campo requerido",
+                                        validate: notBlank("Campo requerido"),
                                     })}
                                     label="Procesador:"
                                     invalid={!!errors.type}
@@ -359,7 +365,8 @@ export default function FormUpdateDevice({
                             <Col md={6}>
                                 <Entry
                                     register={register("specs.ram", {
-                                        required: "Campo requerido"
+                                        required: "Campo requerido",
+                                        validate: notBlank("Campo requerido"),
                                     })}
                                     label="Ram:"
                                     invalid={!!errors.type}
@@ -371,7 +378,8 @@ export default function FormUpdateDevice({
                             <Col md={6}>
                                 <Entry
                                     register={register("specs.storage", {
-                                        required: "Campo requerido"
+                                        required: "Campo requerido",
+                                        validate: notBlank("Campo requerido"),
                                     })}
                                     label="Almacenamiento:"
                                     invalid={!!errors.type}
@@ -405,7 +413,8 @@ export default function FormUpdateDevice({
                             <Col md={6}>
                                 <Entry
                                     register={register("specs.osVersion", {
-                                        required: "Campo requerido"
+                                        required: "Campo requerido",
+                                        validate: notBlank("Campo requerido"),
                                     })}
                                     label="Versión os:"
                                     invalid={!!errors.type}

@@ -22,6 +22,7 @@ import { getMyCheckers } from "@/app/actions/checadores-actions";
 import { IMyChecker } from "@/lib/checadores/interface";
 import { useOfflineChecks } from "@/hooks/useOfflineChecks";
 import OfflineChecksBanner from "@/components/checador/OfflineChecksBanner";
+import { trimFormValues } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -296,7 +297,7 @@ export default function EmployeeProfileView({
                       </span>
                     </div>
 
-                    <Form onSubmit={handleSubmit(onSubmit)}>
+                    <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
                       <fieldset disabled={isSubmitting}>
                         <div className="d-flex flex-column align-items-center">
                           <ImageField

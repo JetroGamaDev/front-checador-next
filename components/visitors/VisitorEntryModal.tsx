@@ -8,6 +8,7 @@ import { Entry, SignatureInput } from "../fields";
 import SuggestInput from "./SuggestInput";
 import { suggestVisitorCompanies, suggestVisitorNames } from "@/app/actions/visitors-actions";
 import { IVisitorCompanySuggestion, IVisitorNameSuggestion } from "@/lib/visitors/interface";
+import { trimFormValues } from "@/lib/helpers";
 
 export type TVisitorEntryInputs = {
     name: string;
@@ -29,9 +30,12 @@ const textRules = (label: string) => ({
 export default function VisitorEntryModal({
     onClose,
     onSubmit,
+    saving = false,
 }: {
     onClose: () => void;
     onSubmit: (data: TVisitorEntryInputs) => void;
+    // Viene del padre (feedback === "loading"): evita registrar la entrada dos veces
+    saving?: boolean;
 }) {
     const {
         control,
@@ -76,7 +80,7 @@ export default function VisitorEntryModal({
 
                     <p className="text-muted">La hora de entrada se registra al guardar con la firma.</p>
 
-                    <Form onSubmit={handleSubmit(submit, invalid)}>
+                    <Form onSubmit={handleSubmit((values) => submit(trimFormValues(values)), invalid)}>
                         <Card className="rounded-4 shadow-sm mb-3">
                             <Card.Body className="p-3 p-md-4">
                                 <Controller
@@ -145,10 +149,12 @@ export default function VisitorEntryModal({
                                         validate: (value) => {
                                             const text = (value ?? "").trim();
                                             if (!text) return "El motivo de la visita es requerido";
+                                            if (text.length < 2) return "El motivo debe tener al menos 2 caracteres";
                                             if (text.length > 300) return "El motivo no puede tener más de 300 caracteres";
                                             return true;
                                         },
                                     })}
+                                    maxLength={300}
                                     label="Motivo de la visita:"
                                     invalid={!!errors.reason}
                                     feedBack={errors.reason?.message}
@@ -174,7 +180,7 @@ export default function VisitorEntryModal({
                             <Button type="button" variant="secondary" onClick={onClose}>
                                 Cancelar
                             </Button>
-                            <Button type="submit" variant="success">
+                            <Button type="submit" variant="success" disabled={saving}>
                                 Registrar entrada
                             </Button>
                         </div>

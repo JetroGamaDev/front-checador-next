@@ -14,6 +14,8 @@ type FieldMany2oneProps = {
   callBackMode: "object" | "id";
   className?: string;
   invalid?: boolean;
+  // Ya no se pinta: Many2one muestra el mensaje del campo (lo lee del formulario) y aquí salía duplicado.
+  // Se conserva para no romper a quien ya lo pasa.
   feedBack?: React.ReactNode;
   // Texto del input vacío (por ejemplo "Sin empleado")
   placeholder?: string;
@@ -27,7 +29,6 @@ export function RelationField({
   callBackMode,
   readonly,
   className,
-  feedBack,
   invalid,
   placeholder,
 }: FieldMany2oneProps) {
@@ -52,7 +53,8 @@ export function RelationField({
             className={`bi bi-chevron-down position-absolute ${invalid ? "text-danger" : "text-muted"}`}
             style={{
               right: "12px",
-              top: "50%",
+              // Centro del input "sm" (no del bloque): con el mensaje de error abajo, 50% bajaba la flecha
+              top: "calc((0.875rem * 1.5 + 0.5rem + 2px) / 2)",
               transform: "translateY(-50%)",
               pointerEvents: "none",
               fontSize: "0.75rem",
@@ -60,11 +62,6 @@ export function RelationField({
           />
         )}
       </div>
-      {feedBack && (
-        <Form.Control.Feedback type="invalid" className={invalid ? "d-block" : ""}>
-          {feedBack}
-        </Form.Control.Feedback>
-      )}
     </Form.Group>
   );
 }

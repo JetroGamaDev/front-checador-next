@@ -18,6 +18,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
 import { Form, Button, Row, Col, Card, Badge } from "react-bootstrap";
 import { useForm, SubmitHandler, Controller } from "react-hook-form";
+import { trimFormValues, notBlank, textLength, onlyLetters } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -77,6 +79,7 @@ export default function FormUpdateUser({
       idEmployee: null,
     },
   });
+  const onFormError = useFormErrorAlert();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const { modalError, modalConfirm } = useModals();
@@ -195,7 +198,7 @@ export default function FormUpdateUser({
           </Badge>
         </div>
 
-        <Form onSubmit={handleSubmit(onSubmit)}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
           <fieldset disabled={isSubmitting || loading}>
 
             <Card className="border rounded-4 mb-3">
@@ -208,7 +211,8 @@ export default function FormUpdateUser({
                 <Row className="g-3">
                   <Col md={6}>
                     <Entry
-                      register={register("name", { required: "Nombre requerido" })}
+                      register={register("name", { required: "Nombre requerido", validate: { notBlank: notBlank("Nombre requerido"), length: textLength(2, 50), letters: onlyLetters } })}
+                      maxLength={50}
                       label="Nombre:"
                       invalid={!!errors.name}
                       feedBack={errors.name?.message}
@@ -218,7 +222,8 @@ export default function FormUpdateUser({
 
                   <Col md={6}>
                     <Entry
-                      register={register("lastName", { required: "Apellidos requeridos" })}
+                      register={register("lastName", { required: "Apellidos requeridos", validate: { notBlank: notBlank("Apellidos requeridos"), length: textLength(2, 50), letters: onlyLetters } })}
+                      maxLength={50}
                       label="Apellidos:"
                       invalid={!!errors.lastName}
                       feedBack={errors.lastName?.message}
@@ -230,11 +235,13 @@ export default function FormUpdateUser({
                     <Entry
                       register={register("email", {
                         required: "Correo requerido",
+                        validate: { notBlank: notBlank("Correo requerido"), length: textLength(0, 100) },
                         pattern: {
                           value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
                           message: "Correo electrónico inválido",
                         },
                       })}
+                      maxLength={100}
                       label="Correo:"
                       invalid={!!errors.email}
                       feedBack={errors.email?.message}
@@ -245,7 +252,7 @@ export default function FormUpdateUser({
 
                   <Col md={6}>
                     <Entry
-                      register={register("phone", { required: "Teléfono requerido" })}
+                      register={register("phone", { required: "Teléfono requerido", validate: notBlank("Teléfono requerido") })}
                       label="Teléfono:"
                       invalid={!!errors.phone}
                       feedBack={errors.phone?.message as string}

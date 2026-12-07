@@ -24,7 +24,8 @@ import ErrorOverlay from "../ErrorOverlay";
 import DatePicker, { registerLocale } from "react-datepicker";
 import moment from "moment";
 import { es } from "date-fns/locale";
-import { formatCreatedAt } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 registerLocale("es", es);
 
@@ -107,6 +108,7 @@ export default function CreatePermissionComponent({
   } = useForm<TInputs>({
     defaultValues: DEFAULT_VALUES,
   });
+  const onFormError = useFormErrorAlert();
 
 
   const session = useSessionSnapshot();
@@ -586,7 +588,7 @@ export default function CreatePermissionComponent({
       <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
         <Row className="m-2">
           <Col xs={12}>
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
               <fieldset disabled={loading}>
                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
                   <div>
@@ -647,9 +649,11 @@ export default function CreatePermissionComponent({
                             <Col md={12}>
                               <RelationField
                                 register={register("idEmployee", {
-                                  required: true,
+                                  required: "Este campo es requerido",
                                   setValueAs: (v) => (v === "" ? null : Number(v)),
                                 })}
+                                invalid={!!errors.idEmployee}
+                                feedBack={errors.idEmployee?.message}
                                 options={filteredEmployees.map((e) => ({
                                   id: Number(e.id!),
                                   displayName: `${e.lastName?.toUpperCase()} ${e.name?.toUpperCase()}` || "", //[${e.idCheck}] display para buscar por id de check de empleado
@@ -667,9 +671,11 @@ export default function CreatePermissionComponent({
                               <RelationField
                                 readonly={readInput}
                                 register={register("idLeader", {
-                                  required: true,
+                                  required: "Este campo es requerido",
                                   setValueAs: (v) => (v === "" ? null : Number(v)),
                                 })}
+                                invalid={!!errors.idLeader}
+                                feedBack={errors.idLeader?.message}
                                 options={leaderOptions}
                                 control={control}
                                 callBackMode="id"
@@ -680,7 +686,9 @@ export default function CreatePermissionComponent({
 
                             <Col md={6}>
                               <FieldSelect
-                                register={register("idPersonDoh", { required: true })}
+                                register={register("idPersonDoh", { required: "Este campo es requerido" })}
+                                invalid={!!errors.idPersonDoh}
+                                feedBack={errors.idPersonDoh?.message}
                                 options={
                                   dohMap?.employee
                                     ? [{
@@ -740,9 +748,10 @@ export default function CreatePermissionComponent({
                                     value: "PERMISO OTROS",
                                   },
                                 ]}
-                                register={register("type", { required: true })}
+                                register={register("type", { required: "Este campo es requerido" })}
                                 label="Tipo:"
                                 invalid={!!errors.type}
+                                feedBack={errors.type?.message}
                                 className="border"
                               />
                             </Col>
@@ -750,8 +759,9 @@ export default function CreatePermissionComponent({
                             <Col md={12}>
                               <Entry
                                 label="Descripción del motivo:"
-                                register={register("motive", { required: true })}
+                                register={register("motive", { required: "Este campo es requerido", validate: notBlank() })}
                                 invalid={!!errors.motive}
+                                feedBack={errors.motive?.message}
                                 className="border text-uppercase"
                               />
                             </Col>

@@ -15,6 +15,8 @@ import { useModals } from "@/context/ModalContext";
 import { Entry } from "../fields";
 import { deletePermission } from "@/app/actions/permissions-actions";
 import { useRouter } from "next/navigation";
+import { trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 registerLocale("es", es);
 
@@ -39,6 +41,7 @@ export default function DeletePermissionModal({
     } = useForm<IDeleteIncidenece>({
         // defaultValues: DEFAULT_VALUES,
     });
+    const onFormError = useFormErrorAlert();
 
     const router = useRouter();
     const [feedback, setFeedback] = useState<FeedbackState>(null);
@@ -118,14 +121,14 @@ export default function DeletePermissionModal({
 
                         <p className="text-muted">Registra la razón  por la cual se elimina el permiso</p>
 
-                        <Form onSubmit={handleSubmit(onSubmit)}>
+                        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
 
                             <Card className="rounded-4 shadow-sm mt-2">
                                 <Col md={12}>
                                     <Card.Body className="p-4">
                                         <Form.Group>
                                             <Entry
-                                                register={register("reaseonDelete", { required: "La razón es requerida" })}
+                                                register={register("reaseonDelete", { required: "La razón es requerida", validate: notBlank("La razón es requerida") })}
                                                 invalid={!!errors.reaseonDelete}
                                                 label="Razón por la cual se elimina:"
                                                 feedBack={errors.reaseonDelete?.message}

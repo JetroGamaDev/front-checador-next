@@ -14,6 +14,8 @@ import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
 import { IdocumentsInability } from "@/lib/inhability/interface";
 import DateButton from "./DatePickerHelper";
+import { trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 registerLocale("es", es);
 
@@ -72,6 +74,7 @@ export default function FormUpdateDocumenstInhability({
             folio: doc?.folio ?? "",
         },
     });
+    const onFormError = useFormErrorAlert();
 
     const onSubmit = async (data: FormValues) => {
         if (!id) return;
@@ -154,7 +157,7 @@ export default function FormUpdateDocumenstInhability({
                 />
             </ConditionalRender>
 
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
                 <div className="p-2 mt-4">
 
                     {/* Header */}
@@ -188,6 +191,7 @@ export default function FormUpdateDocumenstInhability({
                                         isInvalid={!!errors.folio}
                                         {...register("folio", {
                                             required: "El folio es obligatorio",
+                                            validate: notBlank("El folio es obligatorio"),
                                         })}
                                     />
                                     <BForm.Control.Feedback

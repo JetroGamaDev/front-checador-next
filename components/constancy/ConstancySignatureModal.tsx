@@ -11,6 +11,7 @@ import toast from "react-hot-toast";
 import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
 import { useState } from "react";
+import { trimFormValues } from "@/lib/helpers";
 
 type TInputs = {
     signature: string;
@@ -67,7 +68,7 @@ function ConstancySignatureModal({
         reset({ signature: "" });
     };
 
-    const handleConfirm = () => modalConfirm("Confirmar", handleSubmit(onSubmit));
+    const handleConfirm = () => modalConfirm("Confirmar", handleSubmit((values) => onSubmit(trimFormValues(values))));
 
     const [loading, setLoading] = useState(false);
     const [messageLoading, setMessageLoading] = useState("");
@@ -88,7 +89,7 @@ function ConstancySignatureModal({
                 <Modal.Header closeButton>
                     <Modal.Title>Firma del Empleado</Modal.Title>
                 </Modal.Header>
-                <Form onSubmit={handleSubmit(onSubmit)}>
+                <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)))}>
                     <Modal.Body>
                         <Form.Group>
                             <Form.Label className="fw-semibold">

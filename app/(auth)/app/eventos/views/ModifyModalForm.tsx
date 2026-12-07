@@ -19,6 +19,8 @@ import {
   Spinner,
 } from "react-bootstrap";
 import { useForm, SubmitHandler } from "react-hook-form";
+import { trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type TInputs = {
   status: string;
@@ -51,6 +53,7 @@ function ModifyModalForm({
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<TInputs>();
+  const onFormError = useFormErrorAlert();
 
   const { modalError } = useModals();
 
@@ -108,7 +111,7 @@ function ModifyModalForm({
       size="sm"
     >
       <Modal.Body>
-        <Form onSubmit={handleSubmit(onSubmit)}>
+        <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
           {loading ? (
             <Row style={{ height: "200px" }}>
               <Col md="12" className="text-center h-100 align-content-center">
@@ -119,22 +122,24 @@ function ModifyModalForm({
             <fieldset disabled={isSubmitting || loading}>
               <FieldGroupFluid>
                 <FieldSelect
-                  register={register("type", { required: true })}
+                  register={register("type", { required: "Este campo es requerido" })}
                   options={checadorTypes.map((t) => ({
                     label: t.replace(/_/g, " ").toUpperCase(),
                     value: t,
                   }))}
                   label="Evento:"
                   invalid={!!errors.type}
+                  feedBack={errors.type?.message}
                 />
                 <FieldSelect
-                  register={register("status", { required: true })}
+                  register={register("status", { required: "Este campo es requerido" })}
                   options={checadorStatus.map((ev) => ({
                     label: ev.replace(/_/g, " ").toUpperCase(),
                     value: ev,
                   }))}
                   label="Status:"
                   invalid={!!errors.type}
+                  feedBack={errors.status?.message}
                 />
                 <Entry
                   type="datetime-local"

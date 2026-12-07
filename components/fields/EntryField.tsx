@@ -19,6 +19,8 @@ type FieldEntryProps = {
   max?: string;
   // Paso de los input number (por ejemplo "0.01" para montos con centavos)
   step?: string;
+  // Límite de caracteres del back: el campo deja de aceptar texto al llegar a él
+  maxLength?: number;
   cols?: number;
   rows?: number;
   prefix?: React.ReactNode;
@@ -40,6 +42,7 @@ export const Entry = ({
   min,
   max,
   step,
+  maxLength,
   cols,
   rows,
   prefix,
@@ -78,6 +81,7 @@ export const Entry = ({
           min={min}
           max={max}
           step={step}
+          maxLength={maxLength}
         />
 
         {suffix && (

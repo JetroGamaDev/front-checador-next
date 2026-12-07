@@ -26,7 +26,8 @@ import moment from "moment";
 import { es } from "date-fns/locale";
 import Link from "next/link";
 import { PeriodVacation, Vacations } from "@/lib/vactions/interface";
-import { formatCreatedAt } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 import TestAnimationComponent from "../helpers/testAnimations";
 
 registerLocale("es", es);
@@ -88,8 +89,9 @@ function CreateVacationComponent({
     watch,
     control,
     setValue,
-    formState: { isDirty, isSubmitting },
+    formState: { isDirty, isSubmitting, errors },
   } = useForm<TInputs>();
+  const onFormError = useFormErrorAlert();
   const [, setLoading] = useState(false);
   const [, setMessageLoading] = useState("");
   const [feedback, setFeedback] = useState<FeedbackState>(null);
@@ -613,7 +615,7 @@ function CreateVacationComponent({
       <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
         <Row className="m-2">
           <Col xs={12}>
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
               <fieldset disabled={isSubmitting}>
                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
                   <div>
@@ -695,7 +697,9 @@ function CreateVacationComponent({
                                 <ConditionalRender cond={!isLoadingPeriods && leaderOptions.length > 0}>
                                   <RelationField
                                     readonly={readInput}
-                                    register={register("idLeader", { required: true })}
+                                    register={register("idLeader", { required: "El líder es requerido" })}
+                                    invalid={!!errors.idLeader}
+                                    feedBack={errors.idLeader?.message}
                                     options={leaderOptions}
                                     label="Líder:"
                                     className="text-uppercase border"
@@ -737,7 +741,11 @@ function CreateVacationComponent({
                                       label: `${formatCreatedAt(p.dateInitPeriod)} - ${formatCreatedAt(p.dateEndPeriod)}`,
                                       value: Number(p.id),
                                     }))}
-                                    register={register("idPeriod", { required: periods.length > 0 })}
+                                    register={register("idPeriod", {
+                                      required: periods.length > 0 ? "El periodo vacacional es requerido" : false,
+                                    })}
+                                    invalid={!!errors.idPeriod}
+                                    feedBack={errors.idPeriod?.message}
                                     className="border"
                                     readonly={readInput || readOnlyDoh}
                                   />

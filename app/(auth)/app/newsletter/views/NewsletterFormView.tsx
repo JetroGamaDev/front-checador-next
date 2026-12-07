@@ -9,7 +9,8 @@ import Loading from "@/components/LoadingSpinner";
 import SuccessOverlay from "@/components/SuccessOverlay";
 import { useModals } from "@/context/ModalContext";
 import { INewsletter, INoticeChecador } from "@/lib/definitions";
-import { formatCreatedAt } from "@/lib/helpers";
+import { formatCreatedAt, trimFormValues, notBlank } from "@/lib/helpers";
+import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 import { formatDate } from "date-fns";
 import moment from "moment";
 import { useRouter } from "next/navigation";
@@ -61,10 +62,11 @@ function NewsletterFormView({
     control,
     watch,
     setValue,
-    formState: { isSubmitting, isDirty, isSubmitted },
+    formState: { isSubmitting, isDirty, isSubmitted, errors },
   } = useForm<TInputs>({
     defaultValues: DEFAULT_VALUES,
   });
+  const onFormError = useFormErrorAlert();
 
   // const [fechaInicio] = watch(["dateInitiPublish", "hourInitiPublish"]);
 
@@ -209,7 +211,7 @@ function NewsletterFormView({
       <Container className="justify-content-between" style={{ maxWidth: "1200px" }}>
         <Row className="m-2">
           <Col xs={12}>
-            <Form onSubmit={handleSubmit(onSubmit)}>
+            <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)}>
               <fieldset disabled={isSubmitting || loading}>
                 <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
                   <div>
@@ -269,7 +271,9 @@ function NewsletterFormView({
                             <Col md={12}>
                               <Entry
                                 label="Título:"
-                                register={register("title", { required: true })}
+                                register={register("title", { required: "El título es requerido", validate: notBlank("El título es requerido") })}
+                                invalid={!!errors.title}
+                                feedBack={errors.title?.message}
                                 className="border text-uppercase"
                               />
                             </Col>
