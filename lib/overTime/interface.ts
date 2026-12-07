@@ -51,6 +51,26 @@ export interface OverTime extends ILeaderSlotFields {
         reaseonDelete: string;
         dateDelete: string;
     }
+
+    // Horas extra del empleado de lunes a domingo de esa semana (incluye este registro)
+    weekOvertimeHours?: number | null;
+    // Validación de DOH previa al pago (solo se imprime en el formato)
+    dohValidation?: IOvertimeDohValidation | null;
+    // La sesión es el DOH del registro o el de Configuración > Horas extras
+    canValidateDoh?: boolean;
+    // Por qué aún no se puede capturar (rechazada o las horas no han terminado)
+    dohValidationProblem?: string | null;
+}
+
+export interface IOvertimeDohValidation {
+    attendanceHours: number;
+    doubleHours: number;
+    tripleHours: number;
+    idPeriod: number;
+    // El spec no dice su forma: se acepta texto o un periodo
+    payroll?: string | { numberPeriod?: number | null; description?: string | null; year?: string | null } | null;
+    validatedBy?: { idEmployee: number; name: string } | null;
+    validatedAt?: string | null;
 }
 
 export interface OverTimeAxios {

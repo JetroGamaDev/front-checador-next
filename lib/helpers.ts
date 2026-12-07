@@ -53,6 +53,13 @@ export function formatDateHours(value?: string) {
   return m.isValid() ? m.format("DD-MM-YYYY hh:mm A") : "—";
 };
 
+// Momento real en Ciudad de México con hora de 24 h: DD/MM/YYYY HH:mm (formatos oficiales)
+export function formatDateTimeMx(value?: string | null) {
+  if (!value) return "—";
+  const m = moment.utc(value).tz("America/Mexico_City");
+  return m.isValid() ? m.format("DD/MM/YYYY HH:mm") : "—";
+}
+
 // Días de calendario (inputs de fecha, periodos, vacaciones, vencimientos): se muestran tal cual, sin cambiar de zona
 export function formatCreatedAt(value?: string) {
   const m = moment.utc(value);

@@ -35,6 +35,7 @@ import ModalBlur from "../ModalBlur";
 import DeleteVacationModal from "./DeleteVactionsModal";
 import { canUploadLeaderSignature, findLeaderSignature, isLeaderLabel } from "@/lib/leaderSignature";
 import LeaderSlotNote from "../LeaderSlotNote";
+import VacationEnjoymentCard from "./VacationEnjoymentCard";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -674,6 +675,11 @@ export default function ShowInfoVacation({
                 </FormBook>
               </Card.Body>
             </Card >
+
+            {/* Confirmación de disfrute: solo si el back ya manda los campos */}
+            <ConditionalRender cond={vacation.enjoymentConfirmation !== undefined || vacation.canConfirmEnjoyment !== undefined}>
+              <VacationEnjoymentCard vacation={vacation} />
+            </ConditionalRender>
 
           </Card.Body>
         </Card >

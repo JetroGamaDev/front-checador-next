@@ -24,6 +24,7 @@ import DeleteOvertimeModal from "./DeleteOvertimeModal";
 import { canUploadLeaderSignature, findLeaderSignature, isLeaderLabel, normalizeSignatureLabel } from "@/lib/leaderSignature";
 import LeaderSlotNote from "../LeaderSlotNote";
 import OvertimePDFDownload from "./OvertimePDFDownload";
+import OvertimeDohValidationCard from "./OvertimeDohValidationCard";
 
 
 function fullName(p?: { name?: string; lastName?: string } | null) {
@@ -81,6 +82,7 @@ export function OvertimeOne({
     const [signatureLeaderModal, setSignatureLeaderModal] = useState(false);
     const [signatureDohModal, setSignatureDohModal] = useState(false);
     const [leaderOnlySignatureModal, setLeaderOnlySignatureModal] = useState(false);
+    const [directionSignatureModal, setDirectionSignatureModal] = useState(false);
 
     const handleOvertimeSignature = () => setOvertimeSignatureModal(true);
     const handleSignatureLeader = () => setSignatureLeaderModal(true);
@@ -146,19 +148,32 @@ export function OvertimeOne({
     const leaderPending = overtime?.leaderApproval === "PENDING";
     const leaderBySubManager = leaderSig?.signedByRole === "SUBMANAGER"
         || overtime?.leaderApprovedByRole === "SUBMANAGER";
-    // Si la solicitó un líder, el back arma la firma "Dirección" en lugar de "Líder"
-    const leaderSlotTitle = signatures.some((s) => normalizeSignatureLabel(s.label) === "direccion") ? "Dirección" : "Líder";
+    // Si la solicitó un líder, el back arma la firma "Dirección" en lugar de "Líder".
+    // En los registros nuevos de un empleado hay "Líder" y además una cuarta firma "Dirección" (Autoriza).
+    const isDirectionLabel = (label?: string) => normalizeSignatureLabel(label) === "direccion";
+    const leaderSlotTitle = !leaderSig && signatures.some((s) => isDirectionLabel(s.label)) ? "Dirección" : "Líder";
+    // Casilla "Dirección" aparte de la de "Líder": solo sube la firma, no aprueba ni rechaza
+    const isAuthorizeSlot = (s: ISignatures) => !!leaderSig && isDirectionLabel(s.label);
+    const mySlots = signatures.filter((s) => Number(s.idSignatory) === idEmployee);
+    const onlyAuthorizeSlot = mySlots.length > 0 && mySlots.every(isAuthorizeSlot);
+    const myAuthorizeSlot = mySlots.find(isAuthorizeSlot) ?? null;
+    const showDirectionSign = !!myAuthorizeSlot
+        && !myAuthorizeSlot.url
+        && overtime?.status !== "REFUSED"
+        && overtime?.delete?.delete !== true;
 
     const showCurrentLeader = useMemo(() => {
         const leaderOrExtra = (!!session?.uid?.roles?.isLeader || !!session?.uid?.roles?.isExtra)
             && !!currentSignature
             && hasNotSigned;
 
+        // Dirección no aprueba ni rechaza si su única firma es la de "Dirección" (el back responde 403)
         return leaderPending
             && !isOwnRecord
             && isPending
+            && !onlyAuthorizeSlot
             && (leaderOrExtra || isSubManagerOfRecord);
-    }, [session, currentSignature, hasNotSigned, isPending, leaderPending, isOwnRecord, isSubManagerOfRecord]);
+    }, [session, currentSignature, hasNotSigned, isPending, leaderPending, isOwnRecord, isSubManagerOfRecord, onlyAuthorizeSlot]);
 
     // Ya aprobada/rechazada pero sin imagen: solo quien la aprobó sube la firma "Líder" (si fue Dirección, no aplica)
     const showLeaderSign = canUploadLeaderSignature({
@@ -310,6 +325,23 @@ export function OvertimeOne({
 
                                     <span className="d-none d-md-inline ms-2">
                                         Firmar como líder
+                                    </span>
+                                </Button>
+                            </OverLay>
+                        </ConditionalRender>
+
+                        <ConditionalRender cond={showDirectionSign}>
+                            <OverLay string="Autoriza las horas extras con tu firma">
+                                <Button
+                                    className="d-inline-flex align-items-center justify-content-center fw-semibold px-2 px-md-3 btn-needs-signature"
+                                    variant="success"
+                                    onClick={() => setDirectionSignatureModal(true)}
+                                    disabled={loading}
+                                >
+                                    <i className="bi bi-pen-fill" />
+
+                                    <span className="d-none d-md-inline ms-2">
+                                        Firmar como Dirección
                                     </span>
                                 </Button>
                             </OverLay>
@@ -561,6 +593,15 @@ export function OvertimeOne({
                                                     </div>
                                                 </Col>
                                             </Row>
+
+                                            <ConditionalRender cond={overtime.weekOvertimeHours != null}>
+                                                <div className="d-flex align-items-center gap-2 small">
+                                                    <i className="bi bi-calendar-week text-primary" />
+                                                    <span className="text-muted">Total en la semana:</span>
+                                                    <span className="fw-semibold">{Number(overtime.weekOvertimeHours ?? 0)} h</span>
+                                                    <span className="text-muted">(lunes a domingo, incluye este registro)</span>
+                                                </div>
+                                            </ConditionalRender>
                                         </div>
                                     </Card.Body>
                                 </Card>
@@ -591,7 +632,8 @@ export function OvertimeOne({
                                                     name={sign.name}
                                                     url={sign.url}
                                                     label={sign.label}
-                                                    status={overtime.status}
+                                                    status={isAuthorizeSlot(sign) ? sign.status : overtime.status}
+                                                    authorizeOnly={isAuthorizeSlot(sign)}
                                                     footerExtra={isLeaderLabel(sign.label) ? (
                                                         <LeaderSlotNote
                                                             pending={leaderPending && !sign.url}
@@ -607,6 +649,11 @@ export function OvertimeOne({
                             </Card.Body>
                         </Card>
 
+                        {/* Validación de DOH: solo si el back ya manda los campos */}
+                        <ConditionalRender cond={overtime.dohValidation !== undefined || overtime.canValidateDoh !== undefined}>
+                            <OvertimeDohValidationCard overtime={overtime} />
+                        </ConditionalRender>
+
                         {/* MODALES ;) */}
                         <OvertimeSignatureModal
                             show={overtimeSignatureModal}
@@ -620,6 +667,14 @@ export function OvertimeOne({
                             onHide={() => setLeaderOnlySignatureModal(false)}
                             id={String(overtime.id)}
                             title="Firma del líder"
+                        />
+
+                        {/* Cuarta firma "Dirección" (Autoriza): mismo POST /overtime/signature/:id */}
+                        <OvertimeSignatureModal
+                            show={directionSignatureModal}
+                            onHide={() => setDirectionSignatureModal(false)}
+                            id={String(overtime.id)}
+                            title="Firma de Dirección"
                         />
 
                         <SignatureLeaderModal

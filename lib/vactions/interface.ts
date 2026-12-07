@@ -91,6 +91,21 @@ export interface Vacations extends ILeaderSlotFields {
         reaseonDelete: string;
         dateDelete: string;
     }
+
+    // Confirmación de disfrute (formato oficial). Opcionales: registros viejos o back sin desplegar.
+    enjoymentConfirmation?: IEnjoymentConfirmation | null;
+    // 'YYYY-MM-DD': fecha de regreso o el día siguiente al último día de vacaciones
+    enjoymentAvailableFrom?: string | null;
+    // Solo true para el propio colaborador, aprobada y desde esa fecha
+    canConfirmEnjoyment?: boolean;
+    // Por qué el colaborador aún no puede confirmar
+    enjoymentProblem?: string | null;
+}
+
+export interface IEnjoymentConfirmation {
+    idEmployee: number;
+    name: string;
+    dateSigner: string;
 }
 
 export interface PeriodVacation {

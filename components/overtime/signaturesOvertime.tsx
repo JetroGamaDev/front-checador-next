@@ -23,7 +23,10 @@ function SignaturesViewOvertime({
   label,
   status,
   footerExtra,
+  authorizeOnly = false,
 }: {
+  // Cuarta firma "Dirección" (Autoriza): no aprueba ni rechaza, solo firma
+  authorizeOnly?: boolean;
   // Texto extra bajo el nombre (casilla "Líder": subgerente)
   footerExtra?: ReactNode;
   id: number | null;
@@ -75,6 +78,12 @@ function SignaturesViewOvertime({
     if (normalizedLabel === "empleado") {
       return hasSigned
         ? { text: "Firmado", className: BADGE_VARIANTS.success }
+        : { text: "Pendiente de firma", className: BADGE_VARIANTS.warning };
+    }
+
+    if (authorizeOnly) {
+      return hasSigned || normalizedStatus === "APPROVED"
+        ? { text: "Autorizado", className: BADGE_VARIANTS.success }
         : { text: "Pendiente de firma", className: BADGE_VARIANTS.warning };
     }
 
