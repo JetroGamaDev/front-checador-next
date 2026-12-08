@@ -2,9 +2,10 @@ name: Deploy frontend
 
 # master -> producción (127.0.0.1:3003)
 # staging -> staging (127.0.0.1:3004)
+# bigrock -> 127.0.0.1:3013, giadministracion -> 127.0.0.1:3023 (droplet de clientes, sin staging)
 on:
   push:
-    branches: [master, staging]
+    branches: [master, staging, bigrock, giadministracion]
 
 concurrency:
   group: deploy-frontend-${{ github.ref_name }}
@@ -12,11 +13,13 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: self-hosted
+    # Etiqueta del runner: "gama" (droplet de GAMA) o "clientes" (droplet de clientes). Sin ella, un deploy de
+    # producción podría caer en el servidor de clientes, porque los dos runners son self-hosted del mismo repo
+    runs-on: [self-hosted, "${{ (github.ref_name == 'master' || github.ref_name == 'staging') && 'gama' || 'clientes' }}"]
     timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Deploy
-        run: bash docker/deploy.sh ${{ github.ref_name == 'master' && 'prod' || 'staging' }}
+        run: bash docker/deploy.sh ${{ github.ref_name == 'master' && 'prod' || github.ref_name }}

@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # Despliega el front del Checador en Docker.
-# Uso: bash docker/deploy.sh prod|staging
+# Uso: bash docker/deploy.sh prod|staging|bigrock|giadministracion
 set -euo pipefail
 
 ENV_NAME="${1:-}"
 case "$ENV_NAME" in
   prod)    HOST_PORT=3003 ;;
   staging) HOST_PORT=3004 ;;
-  *) echo "Uso: $0 prod|staging" >&2; exit 2 ;;
+  # Clientes (droplet propio, sin staging)
+  bigrock)          HOST_PORT=3013 ;;
+  giadministracion) HOST_PORT=3023 ;;
+  *) echo "Uso: $0 prod|staging|bigrock|giadministracion" >&2; exit 2 ;;
 esac
 
 CONFIG_DIR="${CHECADOR_FRONT_CONFIG_DIR:-/opt/checador-front}"
