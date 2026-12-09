@@ -152,10 +152,11 @@ export default function HistorialDevice({
                             </div>
                         </ConditionalRender>
 
-                        {(filtrados ?? []).map((filtrados) => {
+                        {(filtrados ?? []).map((filtrados, index) => {
                             return (
                                 <Row
-                                    key={filtrados.id}
+                                    // Con el índice: había asignaciones con el mismo id (ver tools/db/fixDeviceAssignmentIds.ts del back)
+                                    key={`${filtrados.id}-${index}`}
                                     className="g-0 border rounded-4 overflow-hidden mb-3">
                                     <Col xs={12} md={4} className="bg-info-subtle d-flex flex-column align-items-center justify-content-center text-center p-4">
                                         <div
@@ -165,11 +166,12 @@ export default function HistorialDevice({
                                             <i className="bi bi-person fs-3 text-info" />
                                         </div>
                                         <div className="fw-bold text-uppercase text-primary-emphasis">
-                                            {filtrados.employee
+                                            {/* Para una persona externa el back manda employee: {} (sin id), no null */}
+                                            {filtrados.employee?.id
                                                 ? `${filtrados.employee.lastName ?? ""} ${filtrados.employee.name ?? ""}`.trim()
                                                 : externalPersonName(filtrados.externalPerson) || "Sin registro"}
                                         </div>
-                                        <ConditionalRender cond={!filtrados.employee && !!filtrados.externalPerson}>
+                                        <ConditionalRender cond={!filtrados.employee?.id && !!filtrados.externalPerson}>
                                             <ExternalPersonSummary person={filtrados.externalPerson as IExternalPerson} />
                                         </ConditionalRender>
                                         <span className="badge rounded-pill mt-2 px-3 py-2 fw-semibold bg-white text-info border border-primary-subtle">
