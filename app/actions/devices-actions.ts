@@ -329,6 +329,8 @@ export async function AssignDevice({
         extentionNumber: data.extentionNumber,
         emailCompany: data.emailCompany,
         emailGmail: data.emailGmail,
+        passwordEmail: data.passwordEmail,
+        pinPhone: data.pinPhone,
       },
       {
         headers: {
