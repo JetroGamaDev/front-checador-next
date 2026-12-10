@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Card, Col, Container, Row } from "react-bootstrap";
 import { getAbsenceActPdf, getAbsenceActProof, getAbsenceActSignature, refuseAbsenceAct } from "@/app/actions/absenceActs-actions";
 import { fetchEmployees } from "@/app/actions/employee-actions";
@@ -38,6 +38,8 @@ type OpenModal =
 
 export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }) {
     const router = useRouter();
+    // from=absence: el acta se abrió con "Ver acta" desde el detalle de la falta (módulo de Faltas)
+    const fromAbsence = useSearchParams().get("from") === "absence";
     const { modalConfirm } = useModals();
     // Las respuestas de firmar, editar, negativa y determinación traen el acta actualizada
     const [act, setAct] = useState<IAbsenceAct>(initialAct);
@@ -58,6 +60,12 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
     const waitingSignatures = act.status === "PENDIENTE_FIRMAS";
     const visibleSignatures = (act.signatures ?? []).filter((s) => s.required !== false);
     const canDetermine = viewer.canDetermine === true && act.status === "EN_AUDIENCIA";
+    // Descargar / imprimir: hasta que estén todas las firmas (la del trabajador cuenta si se negó)
+    // y DOH ya haya hecho la determinación
+    const signaturesComplete = visibleSignatures.length > 0 && visibleSignatures.every(
+        (s) => s.signed || (s.key === "EMPLOYEE" && act.workerRefusedToSign === true)
+    );
+    const canPrint = signaturesComplete && !!act.determination;
     // Trabajador, líder y DOH no pueden ser testigos
     const witnessExcludedIds = [
         act.idEmployee,
@@ -89,16 +97,26 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
         router.refresh();
     };
 
+    // Desde la falta se regresa a ella; si no, al buzón
     const handleBack = () => {
         setFeedback("loading");
         setFeedbackMsg("Cargando...");
-        router.push("/app/absenceActs");
+        router.push(fromAbsence && act.idAbsence ? `/app/absences?view_type=form&id=${act.idAbsence}` : "/app/absenceActs");
     };
 
+    // "Ver falta"
+    //  - Desde Faltas: se regresa a la falta de la que se abrió el acta.
+    //  - Desde el buzón (o una notificación): la falta se abre dentro de este módulo, en solo lectura, y al
+    //    regresar vuelve al acta y no al módulo de Faltas, que testigos y líderes no tienen.
     const handleGoAbsence = () => {
+        if (!act.idAbsence) return;
         setFeedback("loading");
         setFeedbackMsg("Cargando...");
-        router.push(`/app/absences?view_type=form&id=${act.idAbsence}`);
+        router.push(
+            fromAbsence
+                ? `/app/absences?view_type=form&id=${act.idAbsence}`
+                : `/app/absenceActs?view_type=absence&id=${act.idAbsence}&act=${act.id}`
+        );
     };
 
     // Empleados para el buscador de testigos; el modal se abre hasta tenerlos
@@ -184,6 +202,7 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
 
     // PDF en otra pestaña
     const handlePdf = () => {
+        if (!canPrint) return;
         modalConfirm("¿Quieres abrir el PDF del acta?", async () => {
             const tab = openBlankTab();
             try {
@@ -214,16 +233,21 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
             <Container className="py-3" style={{ maxWidth: "1600px" }}>
                 <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
                     <div className="d-flex gap-2 flex-wrap">
-                        <OverLay string="Abre el PDF del acta en otra pestaña">
-                            <Button
-                                variant="primary"
-                                className="d-inline-flex align-items-center fw-semibold px-2 px-md-3"
-                                onClick={handlePdf}
-                                disabled={feedback === "loading"}
-                            >
-                                <i className="bi bi-printer" />
-                                <span className="d-none d-md-inline ms-2">Descargar / imprimir</span>
-                            </Button>
+                        {/* Deshabilitado hasta tener todas las firmas y la determinación de DOH.
+                            El span recibe el mouse para que el tooltip salga aunque el botón esté deshabilitado */}
+                        <OverLay string={canPrint ? "Abre el PDF del acta en otra pestaña" : "Disponible cuando estén todas las firmas y la determinación de DOH"}>
+                            <span className="d-inline-block">
+                                <Button
+                                    variant="primary"
+                                    className="d-inline-flex align-items-center fw-semibold px-2 px-md-3"
+                                    onClick={handlePdf}
+                                    disabled={feedback === "loading" || !canPrint}
+                                    style={!canPrint ? { pointerEvents: "none" } : undefined}
+                                >
+                                    <i className="bi bi-printer" />
+                                    <span className="d-none d-md-inline ms-2">Descargar / imprimir</span>
+                                </Button>
+                            </span>
                         </OverLay>
 
                         <ConditionalRender cond={viewer.canEdit === true && waitingSignatures}>

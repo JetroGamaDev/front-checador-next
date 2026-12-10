@@ -412,6 +412,7 @@ const TOURS: Tour[] = [
   }),
   listTour({
     id: "actas-inasistencia",
+    version: 2, // v2: filtros arriba de las pestañas; "Creadas por mí" solo DOH y "Todas" solo DOH y líderes
     path: "/app/absenceActs",
     title: "Actas de inasistencia",
     intro: "Actas de las faltas injustificadas: firmas, plazo del trabajador para presentar comprobante y determinación de DOH.",
@@ -419,7 +420,7 @@ const TOURS: Tour[] = [
     tableText: "Cada fila es un acta. Las resaltadas en amarillo esperan tu firma o tu determinación.",
     rowActions: [["Ver", "Abre el acta para firmarla, descargarla o, si te toca, capturar la determinación."]],
     extra: [
-      { target: button("Por firmar"), title: "Pestañas", text: "<b>Por firmar</b> muestra lo que espera tu firma; también puedes ver las actas donde participas y las que creaste.", side: "bottom" },
+      { target: button("Por firmar"), title: "Pestañas", text: "<b>Por firmar</b> muestra lo que espera tu firma y <b>Donde participo</b>, las actas donde firmas como trabajador, jefe o DOH (como testigo solo la ves mientras te falta firmar). DOH también ve <b>Creadas por mí</b>, y DOH y líderes ven <b>Todas</b>.", side: "bottom" },
     ],
   }),
   listTour({

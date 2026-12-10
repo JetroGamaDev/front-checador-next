@@ -141,6 +141,9 @@ type Props = {
     absence: IAbsence;
     // Acta de inasistencia de la falta (null si no se pudo consultar)
     actInfo?: IAbsenceActByAbsence | null;
+    // Abierta con "Ver falta" desde esa acta (módulo Actas de inasistencia): solo lectura y
+    // "Regresar" / "Ver acta" vuelven al acta, porque testigos y líderes no tienen el módulo de Faltas
+    fromAct?: number | null;
 }
 
 type FeedbackState = "loading" | "success" | "error" | null;
@@ -149,6 +152,7 @@ type FeedbackState = "loading" | "success" | "error" | null;
 export function AbsenceOne({
     absence,
     actInfo = null,
+    fromAct = null,
 }: Props
 ) {
     //Aqui los const
@@ -175,7 +179,9 @@ export function AbsenceOne({
     // Acta de inasistencia: solo para faltas injustificadas
     const isUnjustified = absence?.type === "falta" && absence?.category === "injustificada";
     const existingAct = actInfo?.act ?? null;
-    const canCreateAct = !existingAct && actInfo?.canCreate === true && isUnjustified;
+    // Desde el acta no se edita, elimina ni genera nada
+    const readOnly = !!fromAct;
+    const canCreateAct = !existingAct && actInfo?.canCreate === true && isUnjustified && !readOnly;
     const [actDraft, setActDraft] = useState<IAbsenceActDraft | null>(null);
     // Empleados para escoger a los testigos del acta
     const [actEmployees, setActEmployees] = useState<Employee[]>([]);
@@ -348,18 +354,23 @@ export function AbsenceOne({
         }
     };
 
+    // Desde Faltas se marca from=absence para que "Ver falta" y "Regresar" del acta vuelvan aquí
     const handleViewAct = () => {
         if (!existingAct) return;
         setFeedback("loading");
         setFeedbackMsg("Abriendo acta...");
-        router.push(`/app/absenceActs?view_type=form&id=${existingAct.id}`);
+        router.push(
+            fromAct
+                ? `/app/absenceActs?view_type=form&id=${fromAct}`
+                : `/app/absenceActs?view_type=form&id=${existingAct.id}&from=absence`
+        );
     };
 
-    //Regresar a pagina principal
+    //Regresar a pagina principal (o al acta, si se llegó desde ella)
     const handleBack = () => {
         setFeedback("loading");
         setFeedbackMsg("Cargando...");
-        router.push("/app/absences");
+        router.push(fromAct ? `/app/absenceActs?view_type=form&id=${fromAct}` : "/app/absences");
     }
 
     if (!absence) {
@@ -398,7 +409,7 @@ export function AbsenceOne({
                     {/* Izquierda */}
                     <div className="d-flex gap-2 flex-wrap">
 
-                        <ConditionalRender cond={isAbsenceA}>
+                        <ConditionalRender cond={isAbsenceA && !readOnly}>
                             <OverLay string="Actualizar falta">
                                 <Button
                                     className="d-inline-flex align-items-center fw-semibold px-3"
@@ -440,20 +451,22 @@ export function AbsenceOne({
                             </OverLay>
                         </ConditionalRender>
 
-                        <OverLay string="Eliminar registro">
-                            <Button
-                                className="d-inline-flex align-items-center justify-content-center fw-semibold px-2 px-md-3"
-                                variant="danger"
-                                onClick={handleDeleteAbsence}
-                                disabled={loading}
-                            >
-                                <i className="bi bi-trash" />
+                        <ConditionalRender cond={!readOnly}>
+                            <OverLay string="Eliminar registro">
+                                <Button
+                                    className="d-inline-flex align-items-center justify-content-center fw-semibold px-2 px-md-3"
+                                    variant="danger"
+                                    onClick={handleDeleteAbsence}
+                                    disabled={loading}
+                                >
+                                    <i className="bi bi-trash" />
 
-                                <span className="d-none d-md-inline ms-2">
-                                    Eliminar Registro
-                                </span>
-                            </Button>
-                        </OverLay>
+                                    <span className="d-none d-md-inline ms-2">
+                                        Eliminar Registro
+                                    </span>
+                                </Button>
+                            </OverLay>
+                        </ConditionalRender>
                     </div>
 
                     {/* Derecha */}
@@ -782,14 +795,16 @@ export function AbsenceOne({
                                         style={{ display: "none" }}
                                     />
 
-                                    <Button
-                                        variant="success"
-                                        type="button"
-                                        onClick={() => uploadInputRef.current?.click()}
-                                    >
-                                        <i className="bi bi-plus-lg me-2" />
-                                        Cargar documento
-                                    </Button>
+                                    <ConditionalRender cond={!readOnly}>
+                                        <Button
+                                            variant="success"
+                                            type="button"
+                                            onClick={() => uploadInputRef.current?.click()}
+                                        >
+                                            <i className="bi bi-plus-lg me-2" />
+                                            Cargar documento
+                                        </Button>
+                                    </ConditionalRender>
                                 </div>
 
 
@@ -813,23 +828,25 @@ export function AbsenceOne({
                                                         </Card.Title>
                                                     </Card.Header>
 
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleDeleteDocument(doc.id)}
-                                                        className="btn btn-danger rounded-circle position-absolute"
-                                                        style={{
-                                                            top: "-5px",
-                                                            right: "-8px",
-                                                            width: "25px",
-                                                            height: "25px",
-                                                            display: "flex",
-                                                            alignItems: "center",
-                                                            justifyContent: "center",
-                                                            padding: 10,
-                                                        }}
-                                                    >
-                                                        <i className="bi bi-trash-fill" />
-                                                    </button>
+                                                    <ConditionalRender cond={!readOnly}>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDeleteDocument(doc.id)}
+                                                            className="btn btn-danger rounded-circle position-absolute"
+                                                            style={{
+                                                                top: "-5px",
+                                                                right: "-8px",
+                                                                width: "25px",
+                                                                height: "25px",
+                                                                display: "flex",
+                                                                alignItems: "center",
+                                                                justifyContent: "center",
+                                                                padding: 10,
+                                                            }}
+                                                        >
+                                                            <i className="bi bi-trash-fill" />
+                                                        </button>
+                                                    </ConditionalRender>
 
                                                     <ConditionalRender cond={loadingDoc && activeDocId === doc.id}>
                                                         <div className="text-center h-100 align-content-center">

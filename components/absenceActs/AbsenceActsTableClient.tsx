@@ -32,6 +32,8 @@ export default function AbsenceActsTableClient({
     search = "",
     status = "",
     canSeeAll,
+    canSeeCreated,
+    myId,
     errorMessage = "",
 }: {
     rows: IAbsenceActRow[];
@@ -41,8 +43,12 @@ export default function AbsenceActsTableClient({
     scope: TAbsenceActScope;
     search?: string;
     status?: string;
-    // "Todas" se oculta si el back responde 400 por permiso
+    // "Todas": solo DOH y líderes, y si el back no responde 400/403 por permiso
     canSeeAll: boolean;
+    // "Creadas por mí": solo DOH
+    canSeeCreated: boolean;
+    // Empleado de la sesión (para el filtro de testigos de "Donde participo")
+    myId: number;
     errorMessage?: string;
 }) {
     const router = useRouter();
@@ -52,8 +58,21 @@ export default function AbsenceActsTableClient({
     const [feedback, setFeedback] = useState<FeedbackState>(null);
     const [feedbackMsg, setFeedbackMsg] = useState("");
 
+    // "Donde participo": sin las actas donde la sesión solo es testigo (el testigo la ve en "Por firmar"
+    // mientras le falta firmar y, ya firmada, le desaparece). Lo filtra el back con excludeWitness; este
+    // filtro es por si el back todavía no trae ese cambio (no hace nada si el back ya filtró).
+    const notOnlyWitness = (row: IAbsenceActRow) =>
+        (row.signatures ?? []).some((s) => Number(s.idSignatory) === myId && !s.key.startsWith("WITNESS_"));
+    const visibleRows = scope === "involved" ? rows.filter(notOnlyWitness) : rows;
+    // El contador no cuenta las que se ocultaron
+    const shownTotal = Math.max(total - (rows.length - visibleRows.length), 0);
+
     const totalPages = Math.max(Math.ceil(total / limit), 1);
-    const scopes = SCOPES.filter((s) => s.value !== "all" || canSeeAll);
+    const scopes = SCOPES.filter((s) => {
+        if (s.value === "created") return canSeeCreated;
+        if (s.value === "all") return canSeeAll;
+        return true;
+    });
     const filtered = !!search || !!status;
 
     useEffect(() => {
@@ -116,31 +135,14 @@ export default function AbsenceActsTableClient({
                     <div>
                         <h1 className="mb-0">Actas de inasistencia</h1>
                         <span className="text-muted">
-                            {total} registro{total !== 1 ? "s" : ""}
+                            {shownTotal} registro{shownTotal !== 1 ? "s" : ""}
                         </span>
                     </div>
                 </div>
 
                 <Card className="rounded-4 shadow-sm">
                     <Card.Body className="p-3 p-md-5">
-                        <Nav variant="pills" className="mb-4 gap-2 flex-wrap" activeKey={scope}>
-                            {scopes.map((s) => (
-                                <Nav.Item key={s.value}>
-                                    <Nav.Link
-                                        eventKey={s.value}
-                                        role="tab"
-                                        className="fw-semibold border"
-                                        onClick={() => {
-                                            if (s.value !== scope) pushParams({ scope: s.value, page: "1" });
-                                        }}
-                                    >
-                                        <i className={`bi ${s.icon} me-2`} />
-                                        {s.label}
-                                    </Nav.Link>
-                                </Nav.Item>
-                            ))}
-                        </Nav>
-
+                        {/* FILTROS (arriba de las pestañas, igual que en la app) */}
                         <Row className="mb-4 g-3">
                             <Col xs={12} md={7}>
                                 <Card className="border rounded-4 h-100">
@@ -186,6 +188,29 @@ export default function AbsenceActsTableClient({
                             </Col>
                         </Row>
 
+                        {/* PESTAÑAS, justo arriba de la tabla, en un solo renglón.
+                            En pantallas chicas solo queda el ícono y el nombre sale en el tooltip */}
+                        <Nav variant="pills" className="mb-4 gap-2 flex-nowrap" activeKey={scope}>
+                            {scopes.map((s) => (
+                                <Nav.Item key={s.value}>
+                                    <OverLay placement="top" string={s.label}>
+                                        <Nav.Link
+                                            eventKey={s.value}
+                                            role="tab"
+                                            aria-label={s.label}
+                                            className="fw-semibold border text-nowrap"
+                                            onClick={() => {
+                                                if (s.value !== scope) pushParams({ scope: s.value, page: "1" });
+                                            }}
+                                        >
+                                            <i className={`bi ${s.icon}`} />
+                                            <span className="d-none d-md-inline ms-2">{s.label}</span>
+                                        </Nav.Link>
+                                    </OverLay>
+                                </Nav.Item>
+                            ))}
+                        </Nav>
+
                         <ListView>
                             <ListView.Body>
                                 <div className="table-responsive rounded-3 border overflow-auto">
@@ -202,7 +227,7 @@ export default function AbsenceActsTableClient({
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            <ConditionalRender cond={rows.length === 0}>
+                                            <ConditionalRender cond={visibleRows.length === 0}>
                                                 <tr>
                                                     <td colSpan={7} className="text-center py-5 text-muted">
                                                         <i
@@ -221,7 +246,7 @@ export default function AbsenceActsTableClient({
                                                 </tr>
                                             </ConditionalRender>
 
-                                            {rows.map((row) => (
+                                            {visibleRows.map((row) => (
                                                 <tr
                                                     key={row.id}
                                                     role="button"

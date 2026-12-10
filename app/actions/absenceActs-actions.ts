@@ -374,6 +374,9 @@ export async function fetchAbsenceActs({
         params.set("limit", String(limit));
         if (search.trim()) params.set("search", search.trim());
         if (status.trim()) params.set("status", status.trim());
+        // En "Donde participo" no salen las actas donde solo soy testigo
+        // (el testigo solo la ve en "Por firmar" mientras le falta firmar)
+        if (scope === "involved") params.set("excludeWitness", "true");
 
         const res = await axios.get(`${apiUrl}/absence-act?${params.toString()}`, {
             headers: { Authorization: `Bearer ${apiToken}` },

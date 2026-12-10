@@ -125,7 +125,7 @@ export interface IAbsenceActRow {
     createdAt?: string | null;
     createdBy?: { name?: string | null } | null;
     determination?: { result: TAbsenceActResult } | null;
-    signatures?: { key: TAbsenceActSlotKey; label: string; name?: string | null; signed: boolean }[];
+    signatures?: { key: TAbsenceActSlotKey; label: string; name?: string | null; idSignatory?: number | null; signed: boolean }[];
     waitingForMe?: boolean;
 }
 
