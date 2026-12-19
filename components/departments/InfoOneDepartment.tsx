@@ -269,7 +269,7 @@ export default function InfoOneDepartment({
 
                     <span className="fw-semibold text-uppercase text-end">
                       {leader
-                        ? `${leader.name} ${leader.lastName ?? ""}`.trim()
+                        ? `${leader.lastName ?? ""} ${leader.name} `.trim()
                         : "-"}
                     </span>
                   </div>

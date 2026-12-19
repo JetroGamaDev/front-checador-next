@@ -34,6 +34,9 @@ type TSearchInputs = {
     idUser: number | null;
 };
 
+// El back puede mandar la checada sin empleado, checador, puesto o sucursal (no asignado o ya borrado)
+const fullName = (...parts: (string | undefined | null)[]) => parts.filter(Boolean).join(" ") || "—";
+
 function statusVariant(type: string) {
     switch ((type ?? "").toLowerCase()) {
         case "entrada_oficina":
@@ -256,32 +259,32 @@ export default function EvenstsTableClient({
         setSelectedIds([rowId]);
     };
 
-    const getSechedule = (type: string, schedules: Employee) => {
+    const getSechedule = (type: string, schedules?: Employee) => {
         let string: string = "";
 
         switch (type) {
             case "entrada_oficina":
-                string = `${schedules.scheduleOffice?.entry || " "} - ${schedules.scheduleOffice?.exit || " "
+                string = `${schedules?.scheduleOffice?.entry || " "} - ${schedules?.scheduleOffice?.exit || " "
                     }`;
                 break;
             case "salida_oficina":
-                string = `${schedules.scheduleOffice?.entry || " "} - ${schedules.scheduleOffice?.exit || " "
+                string = `${schedules?.scheduleOffice?.entry || " "} - ${schedules?.scheduleOffice?.exit || " "
                     }`;
                 break;
             case "sale_a_comer":
-                string = `${schedules.scheduleLunch?.entry || " "} - ${schedules.scheduleLunch?.exit || " "
+                string = `${schedules?.scheduleLunch?.entry || " "} - ${schedules?.scheduleLunch?.exit || " "
                     }`;
                 break;
             case "regresa_de_comer":
-                string = `${schedules.scheduleLunch?.entry || " "} - ${schedules.scheduleLunch?.exit || " "
+                string = `${schedules?.scheduleLunch?.entry || " "} - ${schedules?.scheduleLunch?.exit || " "
                     }`;
                 break;
             case "entrada_sabado":
-                string = `${schedules.scheduleSaturday?.entry || " "} - ${schedules.scheduleSaturday?.exit
+                string = `${schedules?.scheduleSaturday?.entry || " "} - ${schedules?.scheduleSaturday?.exit
                     }`;
                 break;
             case "salida_sabado":
-                string = `${schedules.scheduleSaturday?.entry || " "} - ${schedules.scheduleSaturday?.exit
+                string = `${schedules?.scheduleSaturday?.entry || " "} - ${schedules?.scheduleSaturday?.exit
                     }`;
                 break;
             default:
@@ -350,11 +353,11 @@ export default function EvenstsTableClient({
             key: "employee",
             label: "Empleado",
             accessor: (row) =>
-                `${row.employee.lastName?.toUpperCase()} ${row.employee.name?.toUpperCase()}`,
+                fullName(row.employee?.lastName, row.employee?.name).toUpperCase(),
             filterable: true,
             render: (row) => (
                 <div className="text-uppercase text-left">
-                    {row.employee.lastName} {row.employee.name}
+                    {fullName(row.employee?.lastName, row.employee?.name)}
                 </div>
             ),
         },
@@ -362,7 +365,7 @@ export default function EvenstsTableClient({
             key: "type",
             label: "Evento",
             filterable: true,
-            accessor: (row) => row.checks.type.replace(/_/g, " ").toUpperCase(),
+            accessor: (row) => (row.checks.type ?? "").replace(/_/g, " ").toUpperCase(),
             render: (row) => (
                 <div className="text-uppercase text-left">
                     {statusVariant(row.checks.type)}
@@ -408,7 +411,7 @@ export default function EvenstsTableClient({
         {
             key: "schedule",
             label: "Horario",
-            accessor: (row) => row.employee.scheduleDescription,
+            accessor: (row) => row.employee?.scheduleDescription,
             render: (row) => (
                 <div className="text-uppercase text-left">
                     {getSechedule(row.checks.type, row.employee)}
@@ -451,18 +454,18 @@ export default function EvenstsTableClient({
         {
             key: "user",
             label: "Checador",
-            accessor: (row) => `${row.user.name} ${row.user.lastName}`,
+            accessor: (row) => fullName(row.user?.name, row.user?.lastName),
             render: (row) => (
-                <div className="text-uppercase text-left">{`${row.user.name} ${row.user.lastName}`}</div>
+                <div className="text-uppercase text-left">{fullName(row.user?.name, row.user?.lastName)}</div>
             ),
         },
         {
             key: "position",
             label: "Puesto",
-            accessor: (row) => row.positionEmployee.namePosition,
+            accessor: (row) => row.positionEmployee?.namePosition,
             render: (row) => (
                 <div className="text-uppercase text-left">
-                    {row.positionEmployee.namePosition}
+                    {row.positionEmployee?.namePosition ?? "—"}
                 </div>
             ),
             filterable: true,
@@ -470,10 +473,10 @@ export default function EvenstsTableClient({
         {
             key: "branch",
             label: "Sucursal",
-            accessor: (row) => row.branchEmployee.name,
+            accessor: (row) => row.branchEmployee?.name,
             filterable: true,
             render: (row) => (
-                <div className="text-uppercase text-left">{row.branchEmployee.name}</div>
+                <div className="text-uppercase text-left">{row.branchEmployee?.name ?? "—"}</div>
             ),
         },
     ];
@@ -826,13 +829,15 @@ export default function EvenstsTableClient({
                                                                             {isSelected ? "Seleccionado" : "Seleccionar"}
                                                                         </button>
 
-                                                                        <a
-                                                                            href={`/app/employee?view_type=form&id=${row.employee.id}`} className="btn btn-sm btn-outline-info"
-                                                                            target="_blank"
-                                                                            rel="noopener noreferrer"
-                                                                        >
-                                                                            Ver
-                                                                        </a>
+                                                                        {row.employee && (
+                                                                            <a
+                                                                                href={`/app/employee?view_type=form&id=${row.employee.id}`} className="btn btn-sm btn-outline-info"
+                                                                                target="_blank"
+                                                                                rel="noopener noreferrer"
+                                                                            >
+                                                                                Ver
+                                                                            </a>
+                                                                        )}
                                                                     </div>
                                                                 </td>
                                                             </tr>

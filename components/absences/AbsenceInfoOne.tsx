@@ -669,7 +669,7 @@ export function AbsenceOne({
                                                                     <i className="bi bi-geo-alt text-primary fs-5" />
                                                                     <div>
                                                                         <div className="text-muted small">Usuario Checador</div>
-                                                                        <div className="fw-bold text-capitalize">{activeCheck.user.name} {activeCheck.user.lastName}</div>
+                                                                        <div className="fw-bold text-capitalize">{[activeCheck.user?.name, activeCheck.user?.lastName].filter(Boolean).join(" ") || "—"}</div>
                                                                     </div>
                                                                 </div>
 

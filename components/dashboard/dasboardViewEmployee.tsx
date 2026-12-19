@@ -90,6 +90,9 @@ export default function DashboardViewEmployee({
         }
     );
 
+    console.log("ROL:", session);
+    
+
     const currentStats = liveStats?.data ?? statistics;
     const dataPeriod = currentStats.period;
     const dataYear = currentStats.year;
