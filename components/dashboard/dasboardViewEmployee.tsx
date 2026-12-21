@@ -88,10 +88,7 @@ export default function DashboardViewEmployee({
             revalidateOnReconnect: true,
             keepPreviousData: true,
         }
-    );
-
-    console.log("ROL:", session);
-    
+    );    
 
     const currentStats = liveStats?.data ?? statistics;
     const dataPeriod = currentStats.period;
