@@ -2,7 +2,7 @@
 
 import { IPenaltyForOffeses, ISignaturesPenalties } from "@/lib/penalties/interface";
 import { TableTemplateColumn } from "../templates/TableTemplate";
-import { formatDateMx } from "@/lib/helpers";
+import { uniqueDatesMx } from "@/lib/helpers";
 import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -298,17 +298,21 @@ export default function PenaltiesTableClient({
             )
         },
         {
-            key: "createdAt",
+            // Los días que se penalizan (dateOfAbsence), no la fecha en que se creó el registro (createdAt)
+            key: "dateOfAbsence",
             label: "Fecha de penalización",
             align: "center",
-            accessor: (e) => e.dateOfAbsence,
+            accessor: (e) => uniqueDatesMx(e.dateOfAbsence).join(", "),
             filterable: true,
             type: "string",
-            render: (e) => (
-                <div className="text-uppercase text-center">
-                    {formatDateMx(e.createdAt)}
-                </div>
-            )
+            render: (e) => {
+                const dates = uniqueDatesMx(e.dateOfAbsence);
+                return (
+                    <div className="text-uppercase text-center">
+                        {dates.length ? dates.map((d) => <div key={d}>{d}</div>) : "—"}
+                    </div>
+                );
+            }
         },
         {
             key: "signatures",
@@ -593,7 +597,7 @@ export default function PenaltiesTableClient({
 
                                                                     <a
                                                                         href={row.delete?.delete === true ? undefined : `/app/penalties?view_type=form&id=${row.id}`}
-                                                                        className={`btn btn-sm btn-outline-info ${row.delete?.delete === true ? "disabled" : ""}`}
+                                                                        className={`btn btn-sm btn-info ${row.delete?.delete === true ? "disabled" : ""}`}
                                                                         aria-disabled={row.delete?.delete === true}
                                                                         onClick={(e) => {
                                                                             if (row.delete?.delete === true) e.preventDefault();

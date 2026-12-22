@@ -42,7 +42,8 @@ type TInputs = {
 
   overTime_approvalDoh_idPerson: number;
   overTime_approvalLeaders_idPerson: number;
-  overTime_managementPerson_idPerson: null;
+  overTime_managementPerson_idPerson: number; // firma "Dirección" de las horas extra
+  overTime_directLeader_idPerson: number; // firma "Líder directo" cuando solicita un líder
   overTime_extra_ids: number[];
 
   // constancy_approvalDoh_idPerson: number;
@@ -346,6 +347,8 @@ function EmployeeField({
   | "penalty_approvalLeaders_idPerson"
   | "overTime_approvalDoh_idPerson"
   | "overTime_approvalLeaders_idPerson"
+  | "overTime_managementPerson_idPerson"
+  | "overTime_directLeader_idPerson"
   // | "constancy_approvalDoh_idPerson"
   // | "constancy_approvalLeaders_idPerson"
   | "penalties_approvalDoh_idPerson"
@@ -442,7 +445,7 @@ export default function ConfigSystemUpdate({
     permissions: { idPersonApproveDoh: number; idPersonApproveLeaders: number; managementPersonId: null; idsExtra: number[] };
     vacations: { idPersonApproveDoh: number; idPersonApproveLeaders: number; managementPersonId: null; idsExtra: number[] };
     penaltyForUnjustifiedAbsence: { idPersonApproveDoh: number; idPersonApproveLeaders: number; managementPersonId: null; idsExtra: number[] };
-    overTime: { idPersonApproveDoh: number; idPersonApproveLeaders: number; managementPersonId: null; idsExtra: number[] };
+    overTime: { idPersonApproveDoh: number; idPersonApproveLeaders: number; managementPersonId: number; directLeaderPersonId: number | null; idsExtra: number[] };
     // constancy: { idPersonApproveDoh: number; idPersonApproveLeaders: number; managementPersonId: null; idsExtra: number[] };
     penalties: { idPersonApproveDoh: number; idPersonApproveLeaders: number; managementPersonId: number; idsExtra: number[] };
   }) => Promise<ActionResponse<IConfigSystem>>;
@@ -468,6 +471,8 @@ export default function ConfigSystemUpdate({
 
       overTime_approvalDoh_idPerson: toNum(initialData.overTime?.approvalDoh?.idPerson),
       overTime_approvalLeaders_idPerson: toNum(initialData.overTime?.approvalLeaders?.idPerson),
+      overTime_managementPerson_idPerson: toNum(initialData.overTime?.approvalManager?.idPerson),
+      overTime_directLeader_idPerson: toNum(initialData.overTime?.approvalDirectLeader?.idPerson),
       overTime_extra_ids: initialData.overTime?.extra?.ids ?? [],
 
       // constancy_approvalDoh_idPerson: toNum(initialData.constancy?.approvalDoh?.idPerson),
@@ -497,6 +502,8 @@ export default function ConfigSystemUpdate({
 
       overTime_approvalDoh_idPerson: toNum(initialData.overTime?.approvalDoh?.idPerson),
       overTime_approvalLeaders_idPerson: toNum(initialData.overTime?.approvalLeaders?.idPerson),
+      overTime_managementPerson_idPerson: toNum(initialData.overTime?.approvalManager?.idPerson),
+      overTime_directLeader_idPerson: toNum(initialData.overTime?.approvalDirectLeader?.idPerson),
       overTime_extra_ids: initialData.overTime?.extra?.ids ?? [],
 
       // constancy_approvalDoh_idPerson: toNum(initialData.constancy?.approvalDoh?.idPerson),
@@ -541,7 +548,10 @@ export default function ConfigSystemUpdate({
       overTime: {
         idPersonApproveDoh: toNum(formData.overTime_approvalDoh_idPerson),
         idPersonApproveLeaders: toNum(formData.overTime_approvalLeaders_idPerson),
-        managementPersonId: null,
+        // Persona que firma "Dirección" (Autoriza) en las horas extra de los empleados (ver POST /overtime)
+        managementPersonId: toNum(formData.overTime_managementPerson_idPerson),
+        // Persona que firma "Líder directo" cuando quien solicita es líder (null = sin asignar)
+        directLeaderPersonId: toNum(formData.overTime_directLeader_idPerson) || null,
         idsExtra: formData.overTime_extra_ids ?? [],
       },
       // constancy: {
@@ -762,6 +772,28 @@ export default function ConfigSystemUpdate({
                           initialLabel={fullNameFromConfig(initialData.overTime?.approvalLeaders?.employee)}
                         />
                       </Form.Group> */}
+
+                      {/* Quien firma "Dirección" (Autoriza) en las horas extra de los empleados */}
+                      <Form.Group className="mb-3">
+                        <Form.Label className="small text-muted">Firma de Dirección</Form.Label>
+                        <EmployeeField
+                          control={control}
+                          name="overTime_managementPerson_idPerson"
+                          placeholder="Buscar empleado..."
+                          initialLabel={fullNameFromConfig(initialData.overTime?.approvalManager?.employee)}
+                        />
+                      </Form.Group>
+
+                      {/* Quien firma "Líder directo" cuando un líder solicita horas extra (no tiene líder directo) */}
+                      <Form.Group className="mb-3">
+                        <Form.Label className="small text-muted">Firma de Líder directo (solicitudes de líderes)</Form.Label>
+                        <EmployeeField
+                          control={control}
+                          name="overTime_directLeader_idPerson"
+                          placeholder="Buscar empleado..."
+                          initialLabel={fullNameFromConfig(initialData.overTime?.approvalDirectLeader?.employee)}
+                        />
+                      </Form.Group>
 
                       <Form.Group>
                         <Form.Label className="small text-muted">Dirección</Form.Label>

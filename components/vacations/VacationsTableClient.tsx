@@ -603,7 +603,7 @@ export default function VacationsTableClient({
                                 <div className="d-flex align-items-center justify-content-center gap-2">
                                   <a
                                     href={row.delete?.delete === true ? undefined : `/app/vacationList?view_type=form&id=${row.id}`}
-                                    className={`btn btn-sm btn-outline-info ${row.delete?.delete === true ? "disabled" : ""}`}
+                                    className={`btn btn-sm btn-info ${row.delete?.delete === true ? "disabled" : ""}`}
                                     aria-disabled={row.delete?.delete === true}
                                     onClick={(e) => {
                                       if (row.delete?.delete === true) e.preventDefault();

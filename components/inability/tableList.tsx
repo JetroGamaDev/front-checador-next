@@ -544,7 +544,7 @@ export default function TableInabilityComponent({
 
                                   <a
                                     href={row.delete?.delete === true ? undefined : `/app/inability?view_type=form&id=${row.id}`}
-                                    className={`btn btn-sm btn-outline-info ${row.delete?.delete === true ? "disabled" : ""}`}
+                                    className={`btn btn-sm btn-info ${row.delete?.delete === true ? "disabled" : ""}`}
                                     aria-disabled={row.delete?.delete === true}
                                     onClick={(e) => {
                                       if (row.delete?.delete === true) e.preventDefault();

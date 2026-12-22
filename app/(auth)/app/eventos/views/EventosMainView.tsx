@@ -36,6 +36,8 @@ export default async function EventosMainView({
   const permissions = session?.permissions ?? [];
   const canListPending = permissions.some((p) => p.text === "listar_registros_checador");
   const canReviewPending = permissions.some((p) => p.text === "actualizar_registros_checador");
+  // Sin permiso de eliminar, seleccionar un registro solo sirve para modificarlo (y solo se modifican los de hoy)
+  const canDeleteEvents = permissions.some((p) => p.text === "eliminar_registros_checador");
 
   const pendingCount = canListPending
     ? await fetchPendingChecks({ status: "PENDIENTE", page: 1, limit: 1 })
@@ -95,6 +97,7 @@ export default async function EventosMainView({
       employees={employees.data}
       date={date}
       pendingTab={pendingTab}
+      canDelete={canDeleteEvents}
     />
   )
 }

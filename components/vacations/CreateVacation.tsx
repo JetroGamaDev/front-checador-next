@@ -198,6 +198,8 @@ function CreateVacationComponent({
 
   const directionList: EmployeeRef[] | undefined = config?.permissions.extra?.employees;
   const idEmployee = Number(session?.uid?.idEmployee);
+  // Un líder que registra para sí mismo: las opciones del campo son las de Dirección (ver leaderOptions)
+  const showsDirection = !!roles?.isLeader && !roles?.isExtra && !!idEmployeeSelected && Number(idEmployeeSelected) === idEmployee;
 
   // Cuando el líder sale de la lista de Dirección (por ejemplo, un líder que pide para sí mismo),
   // el select muestra esa lista invertida (ver leaderOptions) y se preselecciona su primera opción,
@@ -701,7 +703,7 @@ function CreateVacationComponent({
                                     invalid={!!errors.idLeader}
                                     feedBack={errors.idLeader?.message}
                                     options={leaderOptions}
-                                    label="Líder:"
+                                    label={showsDirection ? "Dirección:" : "Líder:"}
                                     className="text-uppercase border"
                                     control={control}
                                     callBackMode="id"

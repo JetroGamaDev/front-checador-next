@@ -24,6 +24,7 @@ export type ConfigBlock = {
   approvalDoh: ConfigApproval;
   approvalLeaders: ConfigApproval;
   approvalManager: ConfigApproval;
+  approvalDirectLeader?: ConfigApproval; // solo horas extra: firma "Líder directo" cuando solicita un líder
   extra?: ConfigExtra;
 };
 

@@ -199,7 +199,7 @@ export default function AttendanceTable({
                               <td>
                                 <a
                                   href={`/app/attendanceReport?view_type=form&idEmployee=${row.idEmployee}&id=${id}&year=${year}`}
-                                  className="btn btn-sm btn-outline-info"
+                                  className="btn btn-sm btn-info"
                                 >
                                   Ver
                                 </a>

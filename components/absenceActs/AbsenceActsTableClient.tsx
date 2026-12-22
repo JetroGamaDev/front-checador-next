@@ -291,7 +291,7 @@ export default function AbsenceActsTableClient({
                                                     <td className="text-center">
                                                         <a
                                                             href={`/app/absenceActs?view_type=form&id=${row.id}`}
-                                                            className="btn btn-sm btn-outline-info"
+                                                            className="btn btn-sm btn-info"
                                                             onClick={(e) => {
                                                                 e.preventDefault();
                                                                 e.stopPropagation();

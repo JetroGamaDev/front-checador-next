@@ -152,8 +152,10 @@ export function OvertimeOne({
     // En los registros nuevos de un empleado hay "Líder" y además una cuarta firma "Dirección" (Autoriza).
     const isDirectionLabel = (label?: string) => normalizeSignatureLabel(label) === "direccion";
     const leaderSlotTitle = !leaderSig && signatures.some((s) => isDirectionLabel(s.label)) ? "Dirección" : "Líder";
+    // "Líder directo" en el registro de un líder (la persona de Configuración > Horas extras): también solo firma
+    const isDirectLeaderLabel = (label?: string) => normalizeSignatureLabel(label) === "lider directo";
     // Casilla "Dirección" aparte de la de "Líder": solo sube la firma, no aprueba ni rechaza
-    const isAuthorizeSlot = (s: ISignatures) => !!leaderSig && isDirectionLabel(s.label);
+    const isAuthorizeSlot = (s: ISignatures) => isDirectLeaderLabel(s.label) || (!!leaderSig && isDirectionLabel(s.label));
     const mySlots = signatures.filter((s) => Number(s.idSignatory) === idEmployee);
     const onlyAuthorizeSlot = mySlots.length > 0 && mySlots.every(isAuthorizeSlot);
     const myAuthorizeSlot = mySlots.find(isAuthorizeSlot) ?? null;
@@ -161,6 +163,7 @@ export function OvertimeOne({
         && !myAuthorizeSlot.url
         && overtime?.status !== "REFUSED"
         && overtime?.delete?.delete !== true;
+    const signOnlyTitle = isDirectLeaderLabel(myAuthorizeSlot?.label) ? "Líder directo" : "Dirección";
 
     const showCurrentLeader = useMemo(() => {
         const leaderOrExtra = (!!session?.uid?.roles?.isLeader || !!session?.uid?.roles?.isExtra)
@@ -331,7 +334,7 @@ export function OvertimeOne({
                         </ConditionalRender>
 
                         <ConditionalRender cond={showDirectionSign}>
-                            <OverLay string="Autoriza las horas extras con tu firma">
+                            <OverLay string={signOnlyTitle === "Dirección" ? "Autoriza las horas extras con tu firma" : "Firma las horas extras como Líder directo"}>
                                 <Button
                                     className="d-inline-flex align-items-center justify-content-center fw-semibold px-2 px-md-3 btn-needs-signature"
                                     variant="success"
@@ -341,7 +344,7 @@ export function OvertimeOne({
                                     <i className="bi bi-pen-fill" />
 
                                     <span className="d-none d-md-inline ms-2">
-                                        Firmar como Dirección
+                                        Firmar como {signOnlyTitle}
                                     </span>
                                 </Button>
                             </OverLay>
@@ -674,7 +677,7 @@ export function OvertimeOne({
                             show={directionSignatureModal}
                             onHide={() => setDirectionSignatureModal(false)}
                             id={String(overtime.id)}
-                            title="Firma de Dirección"
+                            title={`Firma de ${signOnlyTitle}`}
                         />
 
                         <SignatureLeaderModal

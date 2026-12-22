@@ -393,7 +393,7 @@ export default function TermsTableClient({
                                 <div className="d-flex justify-content-center align-items-center gap-2">
                                   <OverLay string="Ver">
                                     <Button
-                                      variant="outline-info"
+                                      variant="info"
                                       className="btn-sm d-inline-flex align-items-center"
                                       onClick={() => handleView(Number(row.id))}
                                     >

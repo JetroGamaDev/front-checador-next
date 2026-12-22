@@ -643,7 +643,7 @@ export default function EmployeeSalariesTableClient({
                                                                         </button> */}
 
                                                                         <Button
-                                                                            variant="outline-info"
+                                                                            variant="info"
                                                                             className="btn-sm"
                                                                             onClick={() => handleUpdate(row)}
                                                                         >

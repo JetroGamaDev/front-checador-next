@@ -72,6 +72,24 @@ export function formatDateMx(value?: string) {
   return m.isValid() ? m.format("DD/MM/YYYY") : "—";
 }
 
+// ¿La fecha cae en el día de hoy en Ciudad de México? (= isSame(currentDate, "day") del backend).
+// Sirve p. ej. para los registros del checador: solo los de hoy se pueden modificar.
+export function isTodayMx(value?: string | Date | null, now: Date = new Date()) {
+  if (!value) return false;
+  const m = moment.utc(value).tz("America/Mexico_City");
+  return m.isValid() && m.isSame(moment(now).tz("America/Mexico_City"), "day");
+}
+
+// Fechas sin repetidos, de la más antigua a la más reciente, como DD/MM/YYYY en Ciudad de México.
+// P. ej. los días de una penalización (dateOfAbsence): el backend los guarda a medianoche de México.
+export function uniqueDatesMx(values?: (string | Date)[] | null): string[] {
+  const dates = (values ?? [])
+    .map((v) => moment.utc(v))
+    .filter((m) => m.isValid())
+    .sort((a, b) => a.valueOf() - b.valueOf());
+  return [...new Set(dates.map((m) => m.tz("America/Mexico_City").format("DD/MM/YYYY")))];
+}
+
 export function formatParse(value?: string) {
   if (!value) return "—";
 

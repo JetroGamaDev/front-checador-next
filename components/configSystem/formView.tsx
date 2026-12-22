@@ -20,8 +20,14 @@ function fullName(emp?: Employee) {
 function BlockView({
   title,
   doh,
+  signature,
+  directLeader,
   extras }: {
     title: string;
+    // Quien firma "Dirección" (Autoriza); solo se muestra en los módulos que lo usan (horas extra)
+    signature?: { employee?: { name: string; lastName: string } };
+    // Quien firma "Líder directo" cuando un líder solicita (solo horas extra)
+    directLeader?: { employee?: { name: string; lastName: string } };
     doh?: { employee?: { name: string; lastName: string } };
     leaders?: { employee?: { name: string; lastName: string } };
     management?: { employee?: { name: string; lastName: string } };
@@ -54,6 +60,36 @@ function BlockView({
               </span>
             </div>
           </div>
+
+          {signature && (
+            <div className="d-flex align-items-center justify-content-between border-bottom pb-2">
+              <div className="d-flex align-items-center gap-2 me-2">
+                <i className="bi bi-pen text-primary" />
+                <span className="text-muted">Firma de Dirección</span>
+              </div>
+
+              <div className="text-left me-5">
+                <span className="fw-semibold">
+                  {signature.employee ? fullName(signature.employee) : "Sin asignar"}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {directLeader && (
+            <div className="d-flex align-items-center justify-content-between border-bottom pb-2">
+              <div className="d-flex align-items-center gap-2 me-2">
+                <i className="bi bi-person-badge text-primary" />
+                <span className="text-muted">Firma de Líder directo (solicitudes de líderes)</span>
+              </div>
+
+              <div className="text-left me-5">
+                <span className="fw-semibold">
+                  {directLeader.employee ? fullName(directLeader.employee) : "Sin asignar"}
+                </span>
+              </div>
+            </div>
+          )}
 
           {/* <div className="d-flex align-items-center justify-content-between border-bottom pb-2">
             <div className="d-flex align-items-center gap-2">
@@ -169,6 +205,8 @@ export default function ConfigSystemView({
                 title="Horas extra"
                 doh={data.overTime?.approvalDoh}
                 leaders={data.overTime?.approvalLeaders}
+                signature={data.overTime?.approvalManager ?? {}}
+                directLeader={data.overTime?.approvalDirectLeader ?? {}}
                 extras={data.overTime?.extra}
               />
             </div>

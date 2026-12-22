@@ -769,7 +769,7 @@ export default function DevicesTableClient({
                                                                 <td className="align-middle">
                                                                     <div className="d-flex justify-content-center align-items-center gap-2">
 
-                                                                        <a href={`/app/devices?view_type=form&id=${row.id}`} className="btn btn-sm btn-outline-info">
+                                                                        <a href={`/app/devices?view_type=form&id=${row.id}`} className="btn btn-sm btn-info">
                                                                             Ver
                                                                         </a>
 

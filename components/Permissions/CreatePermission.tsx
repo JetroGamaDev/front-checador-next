@@ -243,6 +243,8 @@ export default function CreatePermissionComponent({
     && Number(session?.uid?.idEmployee) === Number(config?.permissions.approvalDoh.idPerson);
 
   const idEmployee = Number(session?.uid?.idEmployee);
+  // Un líder que registra para sí mismo: las opciones del campo son las de Dirección (ver leaderOptions)
+  const showsDirection = !!roles?.isLeader && !roles?.isExtra && !!idEmployeeSelected && Number(idEmployeeSelected) === idEmployee;
 
 
   const directionList: EmployeeRef[] | undefined = config?.permissions.extra?.employees;
@@ -679,7 +681,7 @@ export default function CreatePermissionComponent({
                                 options={leaderOptions}
                                 control={control}
                                 callBackMode="id"
-                                label="Líder:"
+                                label={showsDirection ? "Dirección:" : "Líder:"}
                                 className="text-uppercase border"
                               />
                             </Col>

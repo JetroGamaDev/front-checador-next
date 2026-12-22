@@ -17,6 +17,13 @@ import { formatCreatedAt } from "@/lib/helpers";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
+// Traduce el "align" de la columna a la clase de Bootstrap; por defecto, a la izquierda.
+function alignClass(align?: TableTemplateColumn<IGroceryVouchers>["align"]) {
+    if (align === "center") return "text-center";
+    if (align === "right") return "text-end";
+    return "text-start";
+}
+
 export default function GroceryVouchersTableClient({
     periods,
     periodoActual,
@@ -200,24 +207,29 @@ export default function GroceryVouchersTableClient({
         {
             key: "uiid",
             label: "Clave UIID",
+            align: "center",
             accessor: (r) => r.uiid,
             filterable: true,
             type: "string",
             render: (r) => {
-                const hasUiid = r.uiid;
+                const hasUiid = Boolean(r.uiid);
 
                 return (
                     <>
                         <ConditionalRender cond={!hasUiid}>
-                            <span className="badge rounded-pill px3 py-2 fw-semibold bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                                Falta de registro
-                            </span>
+                            <div className="d-flex justify-content-center">
+                                <span className="badge rounded-pill px-3 py-2 fw-semibold bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                                    Falta de registro
+                                </span>
+                            </div>
                         </ConditionalRender>
 
-                        <ConditionalRender cond={hasUiid !== ""}>
-                            <span className="badge rounded-pill px3 py-2 fw-semibold bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle badge-grow">
-                                {r.uiid}
-                            </span>
+                        <ConditionalRender cond={hasUiid}>
+                            <div className="d-flex justify-content-center">
+                                <span className="badge rounded-pill px-3 py-2 fw-semibold bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle badge-grow">
+                                    {r.uiid}
+                                </span>
+                            </div>
                         </ConditionalRender>
                     </>
                 )
@@ -367,7 +379,7 @@ export default function GroceryVouchersTableClient({
                                                             {columns.map((column) => (
                                                                 <th
                                                                     key={String(column.key)}
-                                                                    className="fw-bold text-left"
+                                                                    className={`fw-bold ${alignClass(column.align)}`}
                                                                 >
                                                                     {column.label}
                                                                 </th>
@@ -398,7 +410,7 @@ export default function GroceryVouchersTableClient({
                                                         {(groceryVouchers ?? []).map((row) => (
                                                             <tr key={row.idEmployee}>
                                                                 {columns.map((column) => (
-                                                                    <td key={String(column.key)}>
+                                                                    <td key={String(column.key)} className={alignClass(column.align)}>
                                                                         {column.render
                                                                             ? column.render(row)
                                                                             : column.accessor(row)}
@@ -410,7 +422,7 @@ export default function GroceryVouchersTableClient({
 
 
                                                                         <button
-                                                                            className="btn btn-sm btn-outline-info"
+                                                                            className="btn btn-sm btn-info"
                                                                             onClick={() => handlerGetItem(row)}
                                                                         >
                                                                             Ver

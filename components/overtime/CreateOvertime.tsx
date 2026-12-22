@@ -74,6 +74,8 @@ export default function CreateOvertimeComponent({
     const roles = session?.uid?.roles;
     const dohMap = config?.permissions.approvalDoh;
     const idEmployee = Number(session?.uid?.idEmployee);
+    // Un líder que registra para sí mismo: las opciones del campo son las de Dirección (ver leaderOptions)
+    const showsDirection = !!roles?.isLeader && !roles?.isExtra && !!idEmployeeSelected && Number(idEmployeeSelected) === idEmployee;
 
     //Calendario inicio
     const [dateError] = useState("");
@@ -116,13 +118,19 @@ export default function CreateOvertimeComponent({
 
     const directionList: EmployeeRef[] | undefined = config?.permissions.extra?.employees;
 
-    // Cuando el líder sale de la lista de Dirección (por ejemplo, un líder que pide para sí mismo),
-    // el select muestra esa lista invertida (ver leaderOptions) y se preselecciona su primera opción,
-    // que es la última de directionList. Si cambia el orden de leaderOptions, hay que cambiar esto también.
+    // Persona de "Firma de Dirección" de Configuración > Horas extra (overTime.managementPersonId).
+    // Sale de la configuración de cada base (staging y producción tienen ids distintos).
+    const directionManager = config?.overTime?.approvalManager;
+    const directionManagerId = Number(directionManager?.idPerson) || null;
+
+    // Cuando el líder sale de la lista de Dirección (por ejemplo, un líder que pide para sí mismo) se
+    // preselecciona la persona de Firma de Dirección. Sin ella configurada, la primera opción de la lista
+    // invertida (= la última de directionList), como antes.
     const directionDefaultId = useMemo(() => {
+        if (directionManagerId) return directionManagerId;
         const ids = (directionList ?? []).map((e) => Number(e.id)).filter(Boolean);
         return ids[ids.length - 1] ?? null;
-    }, [directionList]);
+    }, [directionList, directionManagerId]);
 
 
     // Este sirve para filtrar el empleado al que se le asignara el registro
@@ -219,8 +227,12 @@ export default function CreateOvertimeComponent({
             return e.id !== undefined;
         }
 
-        // Lista de Dirección invertida; el preseleccionado es su primera opción (ver directionDefaultId)
+        // Lista de Dirección invertida (ver directionDefaultId). Si la persona de Firma de Dirección no
+        // está en la lista, se agrega al principio para que se pueda mostrar preseleccionada
         const directionOptions = (directionList ?? []).filter(hasId).map(mapToOption).reverse();
+        if (directionManagerId && directionManager?.employee && !directionOptions.some((o) => o.value === directionManagerId)) {
+            directionOptions.unshift(mapToOption({ ...directionManager.employee, id: directionManagerId }));
+        }
         const isDohSession = !!roles?.isDoh;
         const selectedId = Number(idEmployeeSelected);
 
@@ -266,7 +278,7 @@ export default function CreateOvertimeComponent({
 
         // Invertida, igual que en vacaciones y permisos
         return employees.filter(hasId).map(mapToOption).reverse();
-    }, [session, directionList, employees, idEmployeeSelected, roles]);
+    }, [session, directionList, employees, idEmployeeSelected, roles, directionManager, directionManagerId]);
 
     useEffect(() => {
         const dohFromConfig = config?.permissions?.approvalDoh?.idPerson;
@@ -529,7 +541,7 @@ export default function CreateOvertimeComponent({
                                                                 invalid={!!errors.idLeader}
                                                                 feedBack={errors.idLeader?.message}
                                                                 options={leaderOptions}
-                                                                label="Líder:"
+                                                                label={showsDirection ? "Dirección:" : "Líder:"}
                                                                 className="text-uppercase border"
                                                             />
                                                         </Col>

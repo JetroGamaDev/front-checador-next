@@ -20,7 +20,7 @@ import FormUpdateEvent from "./EventUpdate";
 import { deleteRegristrosChecador, updateRegristrosChecador } from "@/app/actions/eventos-actions";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
-import { formatCreatedAtOnlyHours, formatDateMx } from "@/lib/helpers";
+import { formatCreatedAtOnlyHours, formatDateMx, isTodayMx } from "@/lib/helpers";
 import { es } from "date-fns/locale";
 import EventsTabs from "./EventsTabs";
 
@@ -101,6 +101,7 @@ export default function EvenstsTableClient({
     events,
     users,
     pendingTab = null,
+    canDelete = true,
 }: {
     total: number;
     page: number;
@@ -112,6 +113,7 @@ export default function EvenstsTableClient({
     idUser?: string;
     date?: string;
     pendingTab?: { count: number } | null;
+    canDelete?: boolean; // sin permiso de eliminar, los registros de días pasados no se pueden seleccionar
 }) {
 
     const {
@@ -240,6 +242,11 @@ export default function EvenstsTableClient({
         },
         [currentSearch, searchParamsString, limit, router, clearSelectedIds]
     );
+
+    // El backend solo deja modificar registros del día en curso: los de días pasados no se pueden editar
+    // (sí eliminar). Así "Modificar Registro" no abre un modal que al final no va a poder guardar.
+    const isEditable = (row: ICheckInFeedback) => isTodayMx(row.checks.timestamp);
+    const selectedEditable = selectedIds.length > 0 && isTodayMx(dateModify);
 
     const handleToggleSelect = (row: ICheckInFeedback) => {
         setStatusUpdate(row.checks.status!)
@@ -610,15 +617,21 @@ export default function EvenstsTableClient({
                 </ConditionalRender>
 
                 {/* <ConditionalRender cond={!isLeader}> */}
-                <Button
-                    variant="primary"
-                    className="d-inline-flex align-items-center gap-2 fw-semibold px-3"
-                    onClick={() => setShowUpdateModal(true)}
-                    disabled={selectedIds.length === 0}
+                {/* El span lleva el title: un botón deshabilitado no muestra su propio title */}
+                <span
+                    className="d-inline-block"
+                    title={selectedIds.length > 0 && !selectedEditable ? "Solo se pueden modificar registros de hoy" : undefined}
                 >
-                    <i className="bi bi-pencil me-2" />
-                    Modificar Registro
-                </Button>
+                    <Button
+                        variant="primary"
+                        className="d-inline-flex align-items-center gap-2 fw-semibold px-3"
+                        onClick={() => selectedEditable && setShowUpdateModal(true)}
+                        disabled={!selectedEditable}
+                    >
+                        <i className="bi bi-pencil me-2" />
+                        Modificar Registro
+                    </Button>
+                </span>
 
                 <Button
                     variant="danger"
@@ -638,6 +651,14 @@ export default function EvenstsTableClient({
                         <span className="text-muted">
                             {total} usuario{total !== 1 ? "s" : ""}
                         </span>
+
+                        {/* Aviso de por qué "Modificar Registro" está deshabilitado */}
+                        <ConditionalRender cond={selectedIds.length > 0 && !selectedEditable}>
+                            <div className="small text-warning-emphasis mt-1">
+                                <i className="bi bi-exclamation-triangle me-1" />
+                                Solo se pueden modificar registros del día de hoy.
+                            </div>
+                        </ConditionalRender>
                     </div>
                 </div>
 
@@ -809,6 +830,7 @@ export default function EvenstsTableClient({
                                                     {(eventosList ?? []).map((row) => {
                                                         const rowId = row.checks.id;
                                                         const isSelected = selectedIds.includes(String(rowId));
+                                                        const selectable = canDelete || isEditable(row);
 
                                                         return (
                                                             <tr key={rowId} className={isSelected ? "table-secondary table-row-selected" : ""}>
@@ -822,16 +844,23 @@ export default function EvenstsTableClient({
                                                                 <td className="align-middle">
                                                                     <div className="d-flex justify-content-center align-items-center gap-2">
 
-                                                                        <button
-                                                                            className={isSelected ? "btn btn-info btn-sm" : "btn btn-sm btn-outline-info"}
-                                                                            onClick={() => handleToggleSelect(row)}
+                                                                        {/* El span lleva el title: un botón deshabilitado no muestra su propio title */}
+                                                                        <span
+                                                                            className="d-inline-block"
+                                                                            title={selectable ? undefined : "Solo se pueden modificar registros de hoy"}
                                                                         >
-                                                                            {isSelected ? "Seleccionado" : "Seleccionar"}
-                                                                        </button>
+                                                                            <button
+                                                                                className={isSelected ? "btn btn-info btn-sm" : "btn btn-sm btn-outline-info"}
+                                                                                onClick={() => handleToggleSelect(row)}
+                                                                                disabled={!selectable}
+                                                                            >
+                                                                                {isSelected ? "Seleccionado" : "Seleccionar"}
+                                                                            </button>
+                                                                        </span>
 
                                                                         {row.employee && (
                                                                             <a
-                                                                                href={`/app/employee?view_type=form&id=${row.employee.id}`} className="btn btn-sm btn-outline-info"
+                                                                                href={`/app/employee?view_type=form&id=${row.employee.id}`} className="btn btn-sm btn-info"
                                                                                 target="_blank"
                                                                                 rel="noopener noreferrer"
                                                                             >

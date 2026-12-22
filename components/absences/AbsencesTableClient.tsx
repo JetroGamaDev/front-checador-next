@@ -743,7 +743,7 @@ export default function AbsencesTableClient({
                                                                         </ConditionalRender>
 
                                                                         <a
-                                                                            href={`/app/absences?view_type=form&id=${row.id}`} className="btn btn-sm btn-outline-info"
+                                                                            href={`/app/absences?view_type=form&id=${row.id}`} className="btn btn-sm btn-info"
                                                                             target="_blank"
                                                                             rel="noopener noreferrer"
                                                                         >

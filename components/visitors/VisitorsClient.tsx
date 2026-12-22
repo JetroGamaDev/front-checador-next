@@ -521,7 +521,7 @@ export default function VisitorsClient({
                                                         </button>
                                                     </ConditionalRender>
                                                     <button
-                                                        className="btn btn-sm btn-outline-info text-nowrap"
+                                                        className="btn btn-sm btn-info text-nowrap"
                                                         onClick={() => handleShowSignatures(row)}
                                                     >
                                                         Ver firmas

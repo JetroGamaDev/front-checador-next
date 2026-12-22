@@ -944,7 +944,7 @@ export default function PrePayrollTableClient({
                                                                                 className="btn-sm"
                                                                                 onClick={() => handleUpdate(row)}
                                                                             >
-                                                                                Actualizar
+                                                                                Completar
                                                                             </Button>
                                                                         </ConditionalRender>
 
@@ -961,7 +961,7 @@ export default function PrePayrollTableClient({
                                                                                         disabled
                                                                                         style={{ pointerEvents: "none" }}
                                                                                     >
-                                                                                        Actualizar
+                                                                                        Completar
                                                                                     </Button>
                                                                                 </span>
                                                                             </OverlayTrigger>
@@ -970,7 +970,7 @@ export default function PrePayrollTableClient({
 
                                                                     <a
                                                                         href={`/app/${viewType(row.incidenceRef)}?view_type=form&id=${row.data.idRaiz}`}
-                                                                        className="btn btn-sm btn-outline-info"
+                                                                        className="btn btn-sm btn-info"
                                                                         target="_blank"
                                                                         rel="noopener noreferrer"
                                                                     >

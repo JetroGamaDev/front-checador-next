@@ -338,7 +338,7 @@ export default function UserTableClient({
                               <td>
                                 <a
                                   href={`/app/users?view_type=form&id=${row.id}`}
-                                  className="btn btn-sm btn-outline-info ms-3"
+                                  className="btn btn-sm btn-info ms-3"
                                 >
                                   Ver
                                 </a>

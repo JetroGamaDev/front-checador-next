@@ -472,7 +472,7 @@ export default function PendingChecksTableClient({
                                                                         </ConditionalRender>
                                                                         <a
                                                                             href={`/app/employee?view_type=form&id=${row.idEmployee}`}
-                                                                            className="btn btn-sm btn-outline-info"
+                                                                            className="btn btn-sm btn-info"
                                                                             target="_blank"
                                                                             rel="noopener noreferrer"
                                                                         >
