@@ -47,16 +47,23 @@ function NavUserInfo() {
     modalDelete()
   }, []);
 
+  // La foto se vuelve a pedir al cambiar de cuenta. Mientras carga se muestra la imagen por defecto (no la de
+  // la sesión anterior) y se ignora una respuesta que llegue tarde de una carga previa.
+  const avatarOwner = session?.user
+    ? `${session.user.id ?? ""}|${session.user.email ?? ""}|${session.user.idEmployee ?? ""}|${session.user.sessionType ?? ""}`
+    : null;
   useEffect(() => {
-    if (session && session.user) {
-      const loadImgAvatar = async () => {
-        const res = await loadAvatar();
-        if (!res.success) setImgAvatar(null);
-        setImgAvatar(res.data || null);
-      };
-      loadImgAvatar();
-    }
-  }, [session, profile]);
+    setImgAvatar(null);
+    if (!avatarOwner) return;
+    let active = true;
+    const loadImgAvatar = async () => {
+      const res = await loadAvatar();
+      if (!active) return;
+      setImgAvatar(res.success ? res.data || null : null);
+    };
+    loadImgAvatar();
+    return () => { active = false; };
+  }, [avatarOwner, profile]);
 
   const modalDelete = async () => {
     await getCurrentPeriod().then((value: ICurrentPeriod | null) => {
