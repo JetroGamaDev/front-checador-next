@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { Button, Card, Form } from "react-bootstrap";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { signAbsenceAct } from "@/app/actions/absenceActs-actions";
+import { signPenaltyAct } from "@/app/actions/penaltyActs-actions";
 import { useModals } from "@/context/ModalContext";
-import { IAbsenceAct, IAbsenceActSignature } from "@/lib/absenceActs/interface";
+import { IAbsenceAct, IAbsenceActSignature, TActKind } from "@/lib/absenceActs/interface";
 import { SignatureInput } from "../fields";
 import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
@@ -33,10 +34,13 @@ export default function ActSignModal({
     host,
     onClose,
     onSigned,
+    kind = "absence",
 }: {
     actId: number;
     slot: IAbsenceActSignature;
     host: boolean;
+    // "penalty": firma de un acta de penalización (la respuesta trae esa acta)
+    kind?: TActKind;
     onClose: () => void;
     onSigned: (act: IAbsenceAct | undefined) => void;
 }) {
@@ -84,7 +88,7 @@ export default function ActSignModal({
                 setFeedback("loading");
                 setFeedbackMsg("Guardando firma...");
 
-                const res = await signAbsenceAct({
+                const res = await (kind === "penalty" ? signPenaltyAct : signAbsenceAct)({
                     id: actId,
                     slotKey: slot.key,
                     signature: data.signature,
@@ -107,7 +111,7 @@ export default function ActSignModal({
                 }
 
                 setValue("password", "");
-                setSignedAct(res.data);
+                setSignedAct(res.data as IAbsenceAct | undefined);
                 setFeedbackMsg(res.message || "Firma guardada correctamente");
                 setFeedback("success");
             } catch {
@@ -129,7 +133,7 @@ export default function ActSignModal({
 
     return (
         <>
-            <Card className="border-0">
+            <Card className="border-0 act-form-modal">
                 <Card.Body className="p-3 p-md-4">
                     <h5 className="fw-bold mb-1 pe-5">
                         <i className="bi bi-pen me-2 text-success" />

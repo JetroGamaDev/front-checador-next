@@ -22,12 +22,14 @@ function BlockView({
   doh,
   signature,
   directLeader,
+  directLeaderLabel = "Firma de Líder directo (solicitudes de líderes)",
   extras }: {
     title: string;
     // Quien firma "Dirección" (Autoriza); solo se muestra en los módulos que lo usan (horas extra)
     signature?: { employee?: { name: string; lastName: string } };
-    // Quien firma "Líder directo" cuando un líder solicita (solo horas extra)
+    // Quien firma "Líder directo" cuando es para un líder (horas extra y actas de falta injustificada)
     directLeader?: { employee?: { name: string; lastName: string } };
+    directLeaderLabel?: string;
     doh?: { employee?: { name: string; lastName: string } };
     leaders?: { employee?: { name: string; lastName: string } };
     management?: { employee?: { name: string; lastName: string } };
@@ -80,7 +82,7 @@ function BlockView({
             <div className="d-flex align-items-center justify-content-between border-bottom pb-2">
               <div className="d-flex align-items-center gap-2 me-2">
                 <i className="bi bi-person-badge text-primary" />
-                <span className="text-muted">Firma de Líder directo (solicitudes de líderes)</span>
+                <span className="text-muted">{directLeaderLabel}</span>
               </div>
 
               <div className="text-left me-5">
@@ -196,6 +198,8 @@ export default function ConfigSystemView({
                 title="Falta injustificada"
                 doh={data.penaltyForUnjustifiedAbsence?.approvalDoh}
                 leaders={data.penaltyForUnjustifiedAbsence?.approvalLeaders}
+                directLeader={data.penaltyForUnjustifiedAbsence?.approvalDirectLeader ?? {}}
+                directLeaderLabel="Firma de Líder directo (actas de líderes)"
                 extras={data.penaltyForUnjustifiedAbsence?.extra}
               />
             </div>

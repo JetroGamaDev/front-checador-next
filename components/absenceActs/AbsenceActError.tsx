@@ -7,13 +7,14 @@ import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
 
 // El acta no existe o no se puede consultar: se muestra el mensaje del back
-export default function AbsenceActError({ message }: { message?: string }) {
+// backHref: el buzón al que regresa (el acta de penalización usa /app/penaltyActs)
+export default function AbsenceActError({ message, backHref = "/app/absenceActs" }: { message?: string; backHref?: string }) {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
 
     const handleBack = () => {
         setLoading(true);
-        router.push("/app/absenceActs");
+        router.push(backHref);
     };
 
     return (

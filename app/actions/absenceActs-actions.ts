@@ -99,14 +99,14 @@ export async function createAbsenceAct({
 }: {
     idAbsence: number;
     fields: IAbsenceActFields;
-    // Los 4 testigos de asistencia (obligatorios)
-    witnesses: number[];
+    // Ya no se mandan al crear: los testigos se eligen al registrar la negativa del trabajador
+    witnesses?: number[];
 }): Promise<ActionResponse<IAbsenceAct>> {
     try {
         const { apiToken, apiUrl } = await storeToken();
         const res = await axios.post(
             `${apiUrl}/absence-act`,
-            { idAbsence: Number(idAbsence), ...cleanFields(fields), witnesses: cleanWitnesses(witnesses) },
+            { idAbsence: Number(idAbsence), ...cleanFields(fields), ...(witnesses ? { witnesses: cleanWitnesses(witnesses) } : {}) },
             { headers: { Authorization: `Bearer ${apiToken}` } }
         );
         revalidateActs(idAbsence);

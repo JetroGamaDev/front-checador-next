@@ -588,3 +588,9 @@
 .gama-tour .driver-popover-arrow-side-right { border-right-color: var(--bs-body-bg); }
 .gama-tour .driver-popover-arrow-side-top { border-top-color: var(--bs-body-bg); }
 .gama-tour .driver-popover-arrow-side-bottom { border-bottom-color: var(--bs-body-bg); }
+/* Modales de generar, editar y firmar acta: en modo oscuro el borde de los campos casi no se ve.
+   Se respeta el borde rojo de error y el azul de foco. !important para ganarle a la clase "border" del buscador. */
+[data-bs-theme="dark"] .act-form-modal .form-control:not(.is-invalid):not(:focus),
+[data-bs-theme="dark"] .act-form-modal .form-check-input:not(:checked):not(:focus) {
+  border-color: rgba(var(--bs-emphasis-color-rgb), 0.35) !important;
+}

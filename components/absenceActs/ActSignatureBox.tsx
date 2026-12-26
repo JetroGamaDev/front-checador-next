@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Button, Card, Col } from "react-bootstrap";
 import { getAbsenceActSignature } from "@/app/actions/absenceActs-actions";
+import { getPenaltyActSignature } from "@/app/actions/penaltyActs-actions";
 import { formatDateHours } from "@/lib/helpers";
-import { IAbsenceActSignature } from "@/lib/absenceActs/interface";
+import { IAbsenceActSignature, TActKind } from "@/lib/absenceActs/interface";
 import ConditionalRender from "../ConditionalRender";
 
 const BADGE = "badge rounded-pill px-3 py-2 fw-semibold border";
@@ -19,6 +20,7 @@ export default function ActSignatureBox({
     canSign = false,
     host = false,
     onSign,
+    kind = "absence",
 }: {
     actId: number;
     slot: IAbsenceActSignature;
@@ -27,6 +29,8 @@ export default function ActSignatureBox({
     canSign?: boolean;
     host?: boolean;
     onSign?: () => void;
+    // "penalty": la casilla es de un acta de penalización
+    kind?: TActKind;
 }) {
     const [imgUrl, setImgUrl] = useState<string | null>(null);
 
@@ -36,7 +40,7 @@ export default function ActSignatureBox({
             return;
         }
         let active = true;
-        getAbsenceActSignature({ id: actId, slotKey: slot.key })
+        (kind === "penalty" ? getPenaltyActSignature : getAbsenceActSignature)({ id: actId, slotKey: slot.key })
             .then((res) => {
                 if (active) setImgUrl(res.success && res.data ? res.data : null);
             })
@@ -46,7 +50,7 @@ export default function ActSignatureBox({
         return () => {
             active = false;
         };
-    }, [actId, slot.key, slot.signed, slot.dateSigner, refused]);
+    }, [actId, slot.key, slot.signed, slot.dateSigner, refused, kind]);
 
     const badge = refused
         ? { text: "Se negó a firmar", className: `${BADGE} bg-secondary-subtle text-secondary-emphasis border-secondary-subtle` }

@@ -38,6 +38,7 @@ type TInputs = {
   penalty_approvalDoh_idPerson: number;
   penalty_approvalLeaders_idPerson: number;
   penalty_managementPerson_idPerson: null;
+  penalty_directLeader_idPerson: number; // firma "Líder directo" en las actas (inasistencia y penalización) de un líder
   penalty_extra_ids: number[];
 
   overTime_approvalDoh_idPerson: number;
@@ -345,6 +346,7 @@ function EmployeeField({
   | "vacations_approvalLeaders_idPerson"
   | "penalty_approvalDoh_idPerson"
   | "penalty_approvalLeaders_idPerson"
+  | "penalty_directLeader_idPerson"
   | "overTime_approvalDoh_idPerson"
   | "overTime_approvalLeaders_idPerson"
   | "overTime_managementPerson_idPerson"
@@ -444,7 +446,7 @@ export default function ConfigSystemUpdate({
   onSave: (payload: {
     permissions: { idPersonApproveDoh: number; idPersonApproveLeaders: number; managementPersonId: null; idsExtra: number[] };
     vacations: { idPersonApproveDoh: number; idPersonApproveLeaders: number; managementPersonId: null; idsExtra: number[] };
-    penaltyForUnjustifiedAbsence: { idPersonApproveDoh: number; idPersonApproveLeaders: number; managementPersonId: null; idsExtra: number[] };
+    penaltyForUnjustifiedAbsence: { idPersonApproveDoh: number; idPersonApproveLeaders: number; managementPersonId: null; directLeaderPersonId: number | null; idsExtra: number[] };
     overTime: { idPersonApproveDoh: number; idPersonApproveLeaders: number; managementPersonId: number; directLeaderPersonId: number | null; idsExtra: number[] };
     // constancy: { idPersonApproveDoh: number; idPersonApproveLeaders: number; managementPersonId: null; idsExtra: number[] };
     penalties: { idPersonApproveDoh: number; idPersonApproveLeaders: number; managementPersonId: number; idsExtra: number[] };
@@ -467,6 +469,7 @@ export default function ConfigSystemUpdate({
 
       penalty_approvalDoh_idPerson: toNum(initialData.penaltyForUnjustifiedAbsence?.approvalDoh?.idPerson),
       penalty_approvalLeaders_idPerson: toNum(initialData.penaltyForUnjustifiedAbsence?.approvalLeaders?.idPerson),
+      penalty_directLeader_idPerson: toNum(initialData.penaltyForUnjustifiedAbsence?.approvalDirectLeader?.idPerson),
       penalty_extra_ids: initialData.penaltyForUnjustifiedAbsence?.extra?.ids ?? [],
 
       overTime_approvalDoh_idPerson: toNum(initialData.overTime?.approvalDoh?.idPerson),
@@ -498,6 +501,7 @@ export default function ConfigSystemUpdate({
 
       penalty_approvalDoh_idPerson: toNum(initialData.penaltyForUnjustifiedAbsence?.approvalDoh?.idPerson),
       penalty_approvalLeaders_idPerson: toNum(initialData.penaltyForUnjustifiedAbsence?.approvalLeaders?.idPerson),
+      penalty_directLeader_idPerson: toNum(initialData.penaltyForUnjustifiedAbsence?.approvalDirectLeader?.idPerson),
       penalty_extra_ids: initialData.penaltyForUnjustifiedAbsence?.extra?.ids ?? [],
 
       overTime_approvalDoh_idPerson: toNum(initialData.overTime?.approvalDoh?.idPerson),
@@ -543,6 +547,8 @@ export default function ConfigSystemUpdate({
         idPersonApproveDoh: toNum(formData.penalty_approvalDoh_idPerson),
         idPersonApproveLeaders: toNum(formData.penalty_approvalLeaders_idPerson),
         managementPersonId: null,
+        // Persona que firma "Líder directo" en las actas de un líder (null = sin asignar)
+        directLeaderPersonId: toNum(formData.penalty_directLeader_idPerson) || null,
         idsExtra: formData.penalty_extra_ids ?? [],
       },
       overTime: {
@@ -738,6 +744,17 @@ export default function ConfigSystemUpdate({
                           initialLabel={fullNameFromConfig(initialData.penaltyForUnjustifiedAbsence?.approvalLeaders?.employee)}
                         />
                       </Form.Group> */}
+
+                      {/* Quien firma "Líder directo" en las actas de inasistencia y de penalización de un líder (no tiene líder directo) */}
+                      <Form.Group className="mb-3">
+                        <Form.Label className="small text-muted">Firma de Líder directo (actas de líderes)</Form.Label>
+                        <EmployeeField
+                          control={control}
+                          name="penalty_directLeader_idPerson"
+                          placeholder="Buscar empleado..."
+                          initialLabel={fullNameFromConfig(initialData.penaltyForUnjustifiedAbsence?.approvalDirectLeader?.employee)}
+                        />
+                      </Form.Group>
 
                       <Form.Group>
                         <Form.Label className="small text-muted">Dirección</Form.Label>

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, Col, Container, Form, InputGroup, Nav, Pagination, Row } from "react-bootstrap";
 import { formatCreatedAt, formatDateMx } from "@/lib/helpers";
-import { IAbsenceActRow, TAbsenceActScope } from "@/lib/absenceActs/interface";
+import { IAbsenceActRow, TActKind, TAbsenceActScope } from "@/lib/absenceActs/interface";
 import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
 import OverLay from "../templates/OverLay";
@@ -35,6 +35,7 @@ export default function AbsenceActsTableClient({
     canSeeCreated,
     myId,
     errorMessage = "",
+    kind = "absence",
 }: {
     rows: IAbsenceActRow[];
     total: number;
@@ -50,7 +51,13 @@ export default function AbsenceActsTableClient({
     // Empleado de la sesión (para el filtro de testigos de "Donde participo")
     myId: number;
     errorMessage?: string;
+    // "penalty": buzón de actas de penalización (/app/penaltyActs), sin determinación
+    kind?: TActKind;
 }) {
+    const isPenalty = kind === "penalty";
+    const basePath = isPenalty ? "/app/penaltyActs" : "/app/absenceActs";
+    // El acta de penalización no pasa por audiencia
+    const statusOptions = isPenalty ? ACT_STATUS_OPTIONS.filter((o) => o.value !== "EN_AUDIENCIA") : ACT_STATUS_OPTIONS;
     const router = useRouter();
     const sp = useSearchParams();
     const searchParamsString = sp.toString();
@@ -103,9 +110,9 @@ export default function AbsenceActsTableClient({
             });
             setFeedback("loading");
             setFeedbackMsg(message);
-            router.push(`/app/absenceActs?${params.toString()}`);
+            router.push(`${basePath}?${params.toString()}`);
         },
-        [searchParamsString, limit, router]
+        [searchParamsString, limit, router, basePath]
     );
 
     const handleSearch = useCallback(
@@ -119,7 +126,7 @@ export default function AbsenceActsTableClient({
     const openAct = (id: number) => {
         setFeedback("loading");
         setFeedbackMsg("Abriendo acta...");
-        router.push(`/app/absenceActs?view_type=form&id=${id}`);
+        router.push(`${basePath}?view_type=form&id=${id}`);
     };
 
     const signedCount = (row: IAbsenceActRow) => (row.signatures ?? []).filter((s) => s.signed).length;
@@ -133,7 +140,7 @@ export default function AbsenceActsTableClient({
             <Container className="py-3" style={{ maxWidth: "1600px" }}>
                 <div className="d-flex justify-content-between align-items-center mb-4 mt-4">
                     <div>
-                        <h1 className="mb-0">Actas de inasistencia</h1>
+                        <h1 className="mb-0">{isPenalty ? "Actas de penalización" : "Actas de inasistencia"}</h1>
                         <span className="text-muted">
                             {shownTotal} registro{shownTotal !== 1 ? "s" : ""}
                         </span>
@@ -177,7 +184,7 @@ export default function AbsenceActsTableClient({
                                             onChange={(e) => pushParams({ status: e.target.value, page: "1" })}
                                         >
                                             <option value="">Todos los estatus</option>
-                                            {ACT_STATUS_OPTIONS.map((o) => (
+                                            {statusOptions.map((o) => (
                                                 <option key={o.value} value={o.value}>
                                                     {o.label}
                                                 </option>
@@ -221,7 +228,7 @@ export default function AbsenceActsTableClient({
                                                 <th className="fw-bold text-center">Día de la falta</th>
                                                 <th className="fw-bold text-center">Estatus</th>
                                                 <th className="fw-bold text-center">Firmas</th>
-                                                <th className="fw-bold text-center">Determinación</th>
+                                                <th className="fw-bold text-center">{isPenalty ? "Día de suspensión" : "Determinación"}</th>
                                                 <th className="fw-bold">Creada por</th>
                                                 <th className="fw-bold text-center">Acciones</th>
                                             </tr>
@@ -282,7 +289,9 @@ export default function AbsenceActsTableClient({
                                                         </OverLay>
                                                     </td>
                                                     <td className="text-center">
-                                                        <ActResultBadge result={row.determination?.result} />
+                                                        {isPenalty
+                                                            ? (row.suspensionDates ?? []).map((d) => formatCreatedAt(d ?? undefined)).join(", ") || "—"
+                                                            : <ActResultBadge result={row.determination?.result} />}
                                                     </td>
                                                     <td>
                                                         <div className="text-uppercase small fw-semibold">{row.createdBy?.name || "—"}</div>
@@ -290,7 +299,7 @@ export default function AbsenceActsTableClient({
                                                     </td>
                                                     <td className="text-center">
                                                         <a
-                                                            href={`/app/absenceActs?view_type=form&id=${row.id}`}
+                                                            href={`${basePath}?view_type=form&id=${row.id}`}
                                                             className="btn btn-sm btn-info"
                                                             onClick={(e) => {
                                                                 e.preventDefault();

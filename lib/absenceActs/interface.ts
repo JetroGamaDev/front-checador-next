@@ -9,6 +9,9 @@ export type TAbsenceActResult = "JUSTIFICADA" | "INJUSTIFICADA";
 
 export type TAbsenceActScope = "pending" | "involved" | "created" | "all";
 
+// Los componentes del acta (firmas, testigos, formulario) también los usa el acta de penalización (/penalty-act)
+export type TActKind = "absence" | "penalty";
+
 // Campos que se capturan al crear o editar el acta
 export interface IAbsenceActFields {
     workplace: string;
@@ -16,6 +19,8 @@ export interface IAbsenceActFields {
     noticeText: string;
     workerStatement: string;
     workerDeclinedStatement: boolean;
+    // Solo el acta de penalización: día en que regresa a laborar
+    returnDate?: string;
 }
 
 // GET /absence-act/by-absence/:idAbsence
@@ -125,6 +130,8 @@ export interface IAbsenceActRow {
     createdAt?: string | null;
     createdBy?: { name?: string | null } | null;
     determination?: { result: TAbsenceActResult } | null;
+    // Solo el buzón de actas de penalización
+    suspensionDates?: string[] | null;
     signatures?: { key: TAbsenceActSlotKey; label: string; name?: string | null; idSignatory?: number | null; signed: boolean }[];
     waitingForMe?: boolean;
 }

@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { Alert, Button, Card, Col, Form, Row } from "react-bootstrap";
 import { SubmitHandler, useForm, UseFormRegister } from "react-hook-form";
 import { createAbsenceAct, updateAbsenceAct } from "@/app/actions/absenceActs-actions";
+import { createPenaltyAct, updatePenaltyAct } from "@/app/actions/penaltyActs-actions";
 import { useModals } from "@/context/ModalContext";
 import { formatCreatedAt, trimFormValues } from "@/lib/helpers";
 import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 import { Employee } from "@/lib/definitions";
-import { IAbsenceAct, IAbsenceActFields } from "@/lib/absenceActs/interface";
+import { IAbsenceAct, IAbsenceActFields, TActKind } from "@/lib/absenceActs/interface";
 import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
 import SuccessOverlay from "../SuccessOverlay";
@@ -32,35 +33,48 @@ export type ActFormInfo = {
     employeeName?: string | null;
     employeePosition?: string | null;
     absenceDate?: string | null;
+    // Acta de penalización: día(s) de suspensión ya con formato
+    suspension?: string | null;
     signatures?: { key: string; label: string; idSignatory?: number | null; name?: string | null; position?: string | null }[];
 };
 
 // "Generar acta" (desde el detalle de la falta) y "Editar acta" (antes de la primera firma).
+// kind="penalty": el acta de penalización (desde el detalle de la penalización, con idPenalty).
 // Va dentro de un ModalBlur del padre.
 export default function ActFormModal({
     mode,
+    kind = "absence",
+    idPenalty,
     idAbsence,
     actId,
     info,
     defaults,
     problem,
+    problemAbsenceId,
     employees,
     witnessExcludedIds,
     initialWitnesses,
+    showWitnesses = false,
     onClose,
     onSaved,
 }: {
     mode: "create" | "edit";
+    kind?: TActKind;
+    idPenalty?: number;
     idAbsence?: number;
     actId?: number;
     info: ActFormInfo;
     defaults?: Partial<IAbsenceActFields> | null;
     problem?: string | null;
+    // Acta de penalización: falta del problema (sin acta de inasistencia, sin determinación...): link para ir a ella
+    problemAbsenceId?: number | null;
     // Para el buscador de testigos
     employees: Employee[];
     witnessExcludedIds: number[];
     // Al editar: los testigos de las casillas WITNESS_*
     initialWitnesses?: TWitnessInputs;
+    // Los testigos solo firman si el trabajador se negó: al crear no se piden; al editar, solo con la negativa registrada
+    showWitnesses?: boolean;
     onClose: () => void;
     onSaved?: (act: IAbsenceAct | undefined) => void;
 }) {
@@ -84,6 +98,9 @@ export default function ActFormModal({
 
     const declined = watch("workerDeclinedStatement") === true;
     const blocked = !!problem;
+    const isPenalty = kind === "penalty";
+    const actName = isPenalty ? "acta de penalización" : "acta de inasistencia";
+    const actsPath = isPenalty ? "/app/penaltyActs" : "/app/absenceActs";
 
     const witnessValues = {
         witness1: watch("witness1"),
@@ -91,7 +108,7 @@ export default function ActFormModal({
         witness3: watch("witness3"),
         witness4: watch("witness4"),
     };
-    const witnessesReady = witnessesComplete(witnessValues);
+    const witnessesReady = !showWitnesses || witnessesComplete(witnessValues);
 
     // Trabajador, líder y DOH firman aparte; los testigos se escogen abajo
     const mainSignatures = (info.signatures ?? []).filter((s) => !s.key.startsWith("WITNESS_"));
@@ -108,20 +125,24 @@ export default function ActFormModal({
     );
 
     const onSubmit: SubmitHandler<TInputs> = (data) => {
-        if (blocked || !witnessesComplete(data)) return;
+        if (blocked || (showWitnesses && !witnessesComplete(data))) return;
 
         const { witness1, witness2, witness3, witness4, ...fields } = data;
-        const witnesses = witnessIds({ witness1, witness2, witness3, witness4 });
+        // Sin la sección de testigos no se mandan (al editar, el back conserva los que tenga)
+        const witnesses = showWitnesses ? witnessIds({ witness1, witness2, witness3, witness4 }) : undefined;
 
-        const question = mode === "create" ? "¿Seguro que quieres crear el acta de inasistencia?" : "¿Seguro que quieres guardar los cambios del acta?";
+        const question = mode === "create" ? `¿Seguro que quieres crear el ${actName}?` : "¿Seguro que quieres guardar los cambios del acta?";
 
         modalConfirm(question, async () => {
             try {
                 setFeedback("loading");
                 setFeedbackMsg(mode === "create" ? "Creando acta..." : "Guardando cambios...");
 
-                const res =
-                    mode === "create"
+                const res = isPenalty
+                    ? mode === "create"
+                        ? await createPenaltyAct({ idPenalty: Number(idPenalty), fields, witnesses })
+                        : await updatePenaltyAct({ id: Number(actId), fields, witnesses })
+                    : mode === "create"
                         ? await createAbsenceAct({ idAbsence: Number(idAbsence), fields, witnesses })
                         : await updateAbsenceAct({ id: Number(actId), fields, witnesses });
 
@@ -132,7 +153,8 @@ export default function ActFormModal({
                     return;
                 }
 
-                setSavedAct(res.data);
+                // El acta de penalización tiene otra forma; aquí solo se usa su id
+                setSavedAct(res.data as IAbsenceAct | undefined);
                 setFeedbackMsg(res.message || "Acta guardada correctamente");
                 setFeedback("success");
             } catch {
@@ -148,7 +170,7 @@ export default function ActFormModal({
             setFeedback("loading");
             setFeedbackMsg("Abriendo acta...");
             if (savedAct?.id) {
-                router.push(`/app/absenceActs?view_type=form&id=${savedAct.id}`);
+                router.push(`${actsPath}?view_type=form&id=${savedAct.id}`);
             } else {
                 router.refresh();
                 onClose();
@@ -170,20 +192,42 @@ export default function ActFormModal({
 
     return (
         <>
-            <Card className="border-0">
+            <Card className="border-0 act-form-modal">
                 <Card.Body className="p-3 p-md-4">
                     <h5 className="fw-bold mb-1 pe-5">
                         <i className="bi bi-file-earmark-text me-2 text-primary" />
-                        {mode === "create" ? "Generar acta de inasistencia" : "Editar acta de inasistencia"}
+                        {mode === "create" ? `Generar ${actName}` : `Editar ${actName}`}
                     </h5>
                     <p className="text-muted small mb-3">
-                        El líder directo y DOH los asigna el sistema. Los 4 testigos de asistencia los escoges tú.
+                        El líder directo y DOH los asigna el sistema.{" "}
+                        {showWitnesses
+                            ? "Los testigos de asistencia (de 2 a 4) los escoges tú."
+                            : "Si el trabajador se niega a firmar, al registrar la negativa escoges de 2 a 4 testigos de asistencia."}
                     </p>
 
                     <ConditionalRender cond={blocked}>
                         <Alert variant="none" className="py-2 fw-semibold bg-danger-subtle text-danger-emphasis border border-danger-subtle">
                             <i className="bi bi-exclamation-triangle me-2" />
                             {problem}
+                            {/* Directo a la falta para generar (o revisar) su acta de inasistencia */}
+                            <ConditionalRender cond={!!problemAbsenceId}>
+                                <div className="mt-2">
+                                    <Button
+                                        variant="outline-danger"
+                                        size="sm"
+                                        className="d-inline-flex align-items-center gap-2 fw-semibold"
+                                        disabled={feedback === "loading"}
+                                        onClick={() => {
+                                            setFeedbackMsg("Cargando...");
+                                            setFeedback("loading");
+                                            router.push(`/app/absences?view_type=form&id=${problemAbsenceId}`);
+                                        }}
+                                    >
+                                        <i className="bi bi-box-arrow-up-right" />
+                                        Ir a la falta
+                                    </Button>
+                                </div>
+                            </ConditionalRender>
                         </Alert>
                     </ConditionalRender>
 
@@ -202,6 +246,12 @@ export default function ActFormModal({
                                     <div className="text-muted small">Día de la inasistencia</div>
                                     <div className="fw-semibold">{formatCreatedAt(info.absenceDate ?? undefined)}</div>
                                 </Col>
+                                <ConditionalRender cond={isPenalty}>
+                                    <Col xs={12}>
+                                        <div className="text-muted small">Día de suspensión</div>
+                                        <div className="fw-semibold">{info.suspension || "—"}</div>
+                                    </Col>
+                                </ConditionalRender>
                             </Row>
 
                             <ConditionalRender cond={mainSignatures.length > 0}>
@@ -230,30 +280,34 @@ export default function ActFormModal({
                             errors={errors}
                             declined={declined}
                             disabled={blocked}
+                            kind={kind}
                         />
 
-                        <Card className="border rounded-4 mt-3">
-                            <Card.Body>
-                                <h6 className="fw-bold mb-1">
-                                    <i className="bi bi-people me-2 text-primary" />
-                                    Testigos de asistencia <span className="text-danger">*</span>
-                                </h6>
-                                <p className="text-muted small mb-3">
-                                    Escoge a 4 empleados distintos. Firman el acta junto con el trabajador, el líder y DOH.
-                                </p>
-                                <ActWitnessesFields
-                                    control={control}
-                                    registerField={(field) => register(field, witnessRules(field, () => getValues()))}
-                                    errors={errors}
-                                    values={witnessValues}
-                                    options={witnessOptions}
-                                    disabled={blocked}
-                                />
-                            </Card.Body>
-                        </Card>
+                        {/* Solo con la negativa del trabajador registrada: los testigos firman en su lugar */}
+                        <ConditionalRender cond={showWitnesses}>
+                            <Card className="border rounded-4 mt-3">
+                                <Card.Body>
+                                    <h6 className="fw-bold mb-1">
+                                        <i className="bi bi-people me-2 text-primary" />
+                                        Testigos de asistencia <span className="text-danger">*</span>
+                                    </h6>
+                                    <p className="text-muted small mb-3">
+                                        Escoge de 2 a 4 empleados distintos. Firman el acta porque el trabajador se negó a firmar.
+                                    </p>
+                                    <ActWitnessesFields
+                                        control={control}
+                                        registerField={(field) => register(field, witnessRules(field, () => getValues()))}
+                                        errors={errors}
+                                        values={witnessValues}
+                                        options={witnessOptions}
+                                        disabled={blocked}
+                                    />
+                                </Card.Body>
+                            </Card>
+                        </ConditionalRender>
 
                         <ConditionalRender cond={!blocked && !witnessesReady}>
-                            <div className="small text-muted text-end mt-3">Escoge a los 4 testigos para continuar.</div>
+                            <div className="small text-muted text-end mt-3">Escoge al menos 2 testigos para continuar.</div>
                         </ConditionalRender>
 
                         <div className="d-flex justify-content-end gap-2 mt-2">

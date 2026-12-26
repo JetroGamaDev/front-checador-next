@@ -34,6 +34,8 @@ function typeVariant(incidenceRef: string) {
             return { icon: "bi-file-earmark-text", color: "teal" };
         case "ACTA_INASISTENCIA":
             return { icon: "bi-file-earmark-ruled", color: "danger" };
+        case "ACTA_PENALIZACION":
+            return { icon: "bi-file-earmark-ruled-fill", color: "danger" };
         default:
             return { icon: "bi-bell", color: "secondary" };
     }
@@ -57,6 +59,8 @@ function normalizeView(view: string){
             return "employee";
         case "ACTA_INASISTENCIA":
             return "absenceActs";
+        case "ACTA_PENALIZACION":
+            return "penaltyActs";
     }
 }
 

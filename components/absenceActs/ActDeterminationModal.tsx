@@ -29,6 +29,11 @@ const PROOF_MAX_BYTES = 10 * 1024 * 1024;
 const PROOF_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 const PROOF_EXTENSIONS = /\.(pdf|jpe?g|png)$/i;
 
+// Cada parte del formulario va en un recuadro con borde: en modo oscuro los campos no se pierden con el fondo
+const SECTION = "border rounded-3 p-3 mb-3 bg-body-tertiary";
+// Opciones del resultado como filas con borde (resaltada la elegida); el padding deja espacio al radio
+const OPTION_STYLE = { paddingLeft: "2.25rem" };
+
 // Determinación de DOH (acta EN_AUDIENCIA). Firma quien está en la sesión, sin credenciales.
 // Al guardarla el acta queda CONCLUIDA.
 export default function ActDeterminationModal({
@@ -66,6 +71,8 @@ export default function ActDeterminationModal({
 
     const result = watch("result");
     const justified = result === "JUSTIFICADA";
+    const optionClass = (selected: boolean) =>
+        `border rounded-3 py-2 pe-3 mb-2 bg-body ${selected ? "border-primary" : errors.result ? "border-danger" : ""}`;
 
     // Vista previa solo para imágenes
     useEffect(() => {
@@ -166,7 +173,7 @@ export default function ActDeterminationModal({
                     </p>
 
                     <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)} noValidate autoComplete="off">
-                        <Form.Group className="mb-3">
+                        <Form.Group className={SECTION}>
                             <Form.Label className="fw-semibold d-block">Resultado</Form.Label>
                             <Form.Check
                                 type="radio"
@@ -174,6 +181,8 @@ export default function ActDeterminationModal({
                                 value="JUSTIFICADA"
                                 label="Justificada (con comprobante)"
                                 isInvalid={!!errors.result}
+                                className={optionClass(result === "JUSTIFICADA")}
+                                style={OPTION_STYLE}
                                 {...register("result", { required: "Escoge el resultado" })}
                             />
                             <Form.Check
@@ -182,6 +191,8 @@ export default function ActDeterminationModal({
                                 value="INJUSTIFICADA"
                                 label="Injustificada"
                                 isInvalid={!!errors.result}
+                                className={optionClass(result === "INJUSTIFICADA")}
+                                style={OPTION_STYLE}
                                 {...register("result", { required: "Escoge el resultado" })}
                             />
                             <ConditionalRender cond={!!errors.result}>
@@ -189,81 +200,85 @@ export default function ActDeterminationModal({
                             </ConditionalRender>
                         </Form.Group>
 
-                        <Form.Group className="mb-3">
-                            <Form.Label className="fw-semibold">Comprobante presentado</Form.Label>
-                            <Form.Control
-                                type="text"
-                                isInvalid={!!errors.proofPresented}
-                                placeholder={justified ? "Ej. Incapacidad del IMSS" : "Opcional"}
-                                {...register("proofPresented", {
-                                    validate: (v, form) =>
-                                        form.result !== "JUSTIFICADA" ||
-                                        !!String(v ?? "").trim() ||
-                                        "Captura el comprobante que presentó el trabajador",
-                                })}
-                            />
-                            <Form.Control.Feedback type="invalid">{errors.proofPresented?.message}</Form.Control.Feedback>
-                        </Form.Group>
-
-                        <Form.Group className="mb-3">
-                            <Form.Label className="fw-semibold">
-                                Anexo: comprobante{" "}
-                                <span className="text-muted fw-normal small">{justified ? "(obligatorio)" : "(opcional)"}</span>
-                            </Form.Label>
-
-                            <ConditionalRender cond={!proof}>
+                        <div className={SECTION}>
+                            <Form.Group className="mb-3">
+                                <Form.Label className="fw-semibold">Comprobante presentado</Form.Label>
                                 <Form.Control
-                                    ref={fileRef}
-                                    type="file"
-                                    accept=".pdf,.jpg,.jpeg,.png"
-                                    isInvalid={!!proofError}
-                                    onChange={handleProofChange}
-                                    disabled={feedback === "loading"}
+                                    type="text"
+                                    isInvalid={!!errors.proofPresented}
+                                    placeholder={justified ? "Ej. Incapacidad del IMSS" : "Opcional"}
+                                    {...register("proofPresented", {
+                                        validate: (v, form) =>
+                                            form.result !== "JUSTIFICADA" ||
+                                            !!String(v ?? "").trim() ||
+                                            "Captura el comprobante que presentó el trabajador",
+                                    })}
                                 />
-                            </ConditionalRender>
+                                <Form.Control.Feedback type="invalid">{errors.proofPresented?.message}</Form.Control.Feedback>
+                            </Form.Group>
 
-                            <ConditionalRender cond={!!proof}>
-                                <div className={`border rounded-3 p-2 d-flex align-items-center gap-2 ${proofError ? "border-danger" : ""}`}>
-                                    <ConditionalRender cond={!!proofPreview}>
-                                        <div className="bg-white rounded-2 border flex-shrink-0 d-flex align-items-center justify-content-center" style={{ width: 64, height: 64 }}>
-                                            <Image
-                                                unoptimized
-                                                src={proofPreview ?? "/image/avatar_default.svg"}
-                                                alt="Vista previa del comprobante"
-                                                width={64}
-                                                height={64}
-                                                style={{ width: "100%", height: "100%", objectFit: "contain" }}
-                                            />
-                                        </div>
-                                    </ConditionalRender>
-                                    <ConditionalRender cond={!proofPreview}>
-                                        <i className="bi bi-file-earmark-pdf text-danger flex-shrink-0" style={{ fontSize: "2rem" }} />
-                                    </ConditionalRender>
-                                    <div className="flex-grow-1 min-w-0">
-                                        <div className="fw-semibold text-break small">{proof?.name}</div>
-                                        <div className="text-muted small">{formatFileSize(proof?.size)}</div>
-                                    </div>
-                                    <Button
-                                        variant="outline-danger"
-                                        size="sm"
-                                        onClick={handleRemoveProof}
+                            <Form.Group>
+                                <Form.Label className="fw-semibold">
+                                    Anexo: comprobante{" "}
+                                    <span className="text-muted fw-normal small">{justified ? "(obligatorio)" : "(opcional)"}</span>
+                                </Form.Label>
+
+                                <ConditionalRender cond={!proof}>
+                                    <Form.Control
+                                        ref={fileRef}
+                                        type="file"
+                                        accept=".pdf,.jpg,.jpeg,.png"
+                                        isInvalid={!!proofError}
+                                        onChange={handleProofChange}
                                         disabled={feedback === "loading"}
-                                        className="d-inline-flex align-items-center flex-shrink-0"
-                                    >
-                                        <i className="bi bi-x-lg" />
-                                        <span className="d-none d-md-inline ms-1">Quitar</span>
-                                    </Button>
-                                </div>
-                            </ConditionalRender>
+                                    />
+                                </ConditionalRender>
 
-                            <ConditionalRender cond={!!proofError}>
-                                <div className="invalid-feedback d-block">{proofError}</div>
-                            </ConditionalRender>
-                            <Form.Text className="text-muted">PDF, JPG o PNG de máximo 10 MB. Se anexa al final del PDF del acta.</Form.Text>
-                        </Form.Group>
+                                <ConditionalRender cond={!!proof}>
+                                    <div className={`border rounded-3 p-2 d-flex align-items-center gap-2 ${proofError ? "border-danger" : ""}`}>
+                                        <ConditionalRender cond={!!proofPreview}>
+                                            <div className="bg-white rounded-2 border flex-shrink-0 d-flex align-items-center justify-content-center" style={{ width: 64, height: 64 }}>
+                                                <Image
+                                                    unoptimized
+                                                    src={proofPreview ?? "/image/avatar_default.svg"}
+                                                    alt="Vista previa del comprobante"
+                                                    width={64}
+                                                    height={64}
+                                                    style={{ width: "100%", height: "100%", objectFit: "contain" }}
+                                                />
+                                            </div>
+                                        </ConditionalRender>
+                                        <ConditionalRender cond={!proofPreview}>
+                                            <i className="bi bi-file-earmark-pdf text-danger flex-shrink-0" style={{ fontSize: "2rem" }} />
+                                        </ConditionalRender>
+                                        <div className="flex-grow-1 min-w-0">
+                                            <div className="fw-semibold text-break small">{proof?.name}</div>
+                                            <div className="text-muted small">{formatFileSize(proof?.size)}</div>
+                                        </div>
+                                        <Button
+                                            variant="outline-danger"
+                                            size="sm"
+                                            onClick={handleRemoveProof}
+                                            disabled={feedback === "loading"}
+                                            className="d-inline-flex align-items-center flex-shrink-0"
+                                        >
+                                            <i className="bi bi-x-lg" />
+                                            <span className="d-none d-md-inline ms-1">Quitar</span>
+                                        </Button>
+                                    </div>
+                                </ConditionalRender>
 
-                        <Form.Label className="fw-semibold">Firma de DOH</Form.Label>
-                        <SignatureInput control={control} name="signature" register={register} />
+                                <ConditionalRender cond={!!proofError}>
+                                    <div className="invalid-feedback d-block">{proofError}</div>
+                                </ConditionalRender>
+                                <Form.Text className="text-muted">PDF, JPG o PNG de máximo 10 MB. Se anexa al final del PDF del acta.</Form.Text>
+                            </Form.Group>
+                        </div>
+
+                        <div className={SECTION}>
+                            <Form.Label className="fw-semibold">Firma de DOH</Form.Label>
+                            <SignatureInput control={control} name="signature" register={register} />
+                        </div>
 
                         <div className="d-flex justify-content-end gap-2 mt-4">
                             <Button variant="secondary" onClick={onClose} disabled={feedback === "loading"}>

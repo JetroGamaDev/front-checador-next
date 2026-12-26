@@ -204,6 +204,15 @@ Usar el helper equivocado corre el día o la hora. Antes de mostrar una fecha, d
 - **Estatus de flujo:** `"APPROVED" | "PENDING" | "REFUSED"`. Un registro cancelado trae `delete.delete === true` (usa `isCancelled`).
 - **Campos nuevos del back:** agrégalos como opcionales (`campo?: tipo | null`). Contempla que no lleguen en registros viejos o en un back que aún no se despliega.
 
+### Actas (inasistencia y penalización)
+
+- Comparten componentes en `components/absenceActs/` (`ActFormModal`, `ActShared`, `ActSignatureBox`, `ActSignModal`, `AbsenceActsTableClient`, `AbsenceActError`) con la prop `kind: "absence" | "penalty"` (`TActKind`), que escoge las server actions.
+- **Acta de inasistencia** (`/app/absenceActs`, `absenceActs-actions.ts`): se genera desde una falta injustificada. Firman trabajador, líder directo y DOH. Los testigos (de 2 a 4) solo firman si el trabajador se niega: se eligen al registrar la negativa (`ActRefusalModal`, con `kind`); al editar, la sección de testigos solo sale con la negativa registrada (`showWitnesses`). Con todas las firmas pasa a `EN_AUDIENCIA` y DOH hace la determinación; al trabajador le llega el aviso (RESULT) "Tu acta de inasistencia quedó concluida".
+- **Acta de penalización por falta injustificada** (`/app/penaltyActs`, `penaltyActs-actions.ts`, `lib/penaltyActs/interface.ts`, `components/penaltyActs/PenaltyActView.tsx`): "Generar acta" / "Ver acta" en `PenaltyInfoOne`. Solo se puede generar si cada falta de la penalización tiene su acta de inasistencia concluida como INJUSTIFICADA (si no, el borrador trae `problem`). Mismas firmas, sin determinación: con todas las firmas queda `CONCLUIDA` y al trabajador le llega el aviso (RESULT) "Tu acta de penalización quedó concluida".
+- En las dos: quien creó el acta puede firmar "en presencia" (número de checador + contraseña), se puede registrar la negativa del trabajador, solo se edita antes de la primera firma y el PDF se imprime cuando está completa (también queda en los documentos del empleado).
+- Si el trabajador es líder, firma como líder directo la persona de Configuración > Falta injustificada "Firma de Líder directo (actas de líderes)" (`directLeaderPersonId`).
+- Notificaciones: `ACTA_INASISTENCIA` y `ACTA_PENALIZACION` (`NotificationsBell`), una por firma pendiente (a los testigos solo con negativa) y, en el acta de inasistencia en audiencia, una al DOH para la determinación.
+
 ---
 
 ## 9. Infraestructura y despliegue

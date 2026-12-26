@@ -14,6 +14,10 @@ export type TWitnessOption = { id: number; name: string; displayName: string; po
 
 export const emptyWitnesses: TWitnessInputs = { witness1: null, witness2: null, witness3: null, witness4: null };
 
+// Con la negativa del trabajador firman de 2 a 4 testigos: los 2 primeros son obligatorios
+export const MIN_WITNESSES = 2;
+export const witnessRequired = (field: TWitnessField) => WITNESS_FIELDS.indexOf(field) < MIN_WITNESSES;
+
 // Opciones del buscador: sin los excluidos (trabajador, líder, DOH) ni empleados dados de baja.
 // Si un testigo ya asignado no viene en la lista, se agrega con los datos de su casilla para que se vea su nombre.
 export function buildWitnessOptions(
@@ -47,11 +51,11 @@ export function witnessesFromSignatures(signatures: IAbsenceActSignature[] = [])
     return values;
 }
 
-// Obligatorio y sin repetir con los otros testigos
+// Los 2 primeros obligatorios; ninguno repetido con los otros testigos
 export function witnessRules(field: TWitnessField, getValues: () => TWitnessInputs) {
     return {
         validate: (value: number | null) => {
-            if (!value) return "Escoge un testigo";
+            if (!value) return witnessRequired(field) ? "Escoge un testigo" : true;
             const all = getValues();
             const repeated = WITNESS_FIELDS.some((other) => other !== field && Number(all[other]) === Number(value));
             return !repeated || "Cada testigo debe ser una persona distinta";
@@ -59,16 +63,18 @@ export function witnessRules(field: TWitnessField, getValues: () => TWitnessInpu
     };
 }
 
+// Listos desde 2 testigos distintos (máximo 4)
 export function witnessesComplete(values: Partial<TWitnessInputs>) {
     const ids = WITNESS_FIELDS.map((f) => Number(values[f]) || 0).filter(Boolean);
-    return ids.length === 4 && new Set(ids).size === 4;
+    return ids.length >= MIN_WITNESSES && new Set(ids).size === ids.length;
 }
 
+// Solo los elegidos (el 3 y el 4 son opcionales)
 export function witnessIds(values: TWitnessInputs) {
-    return WITNESS_FIELDS.map((f) => Number(values[f]));
+    return WITNESS_FIELDS.map((f) => Number(values[f]) || 0).filter(Boolean);
 }
 
-// Los 4 selectores de testigos, con el puesto del elegido debajo
+// Los 4 selectores de testigos (el 3 y el 4 opcionales), con el puesto del elegido debajo
 export default function ActWitnessesFields({
     control,
     registerField,
@@ -96,7 +102,7 @@ export default function ActWitnessesFields({
                 return (
                     <Col key={field} xs={12} md={6}>
                         <RelationField
-                            label={`Testigo ${i + 1}`}
+                            label={witnessRequired(field) ? `Testigo ${i + 1}` : `Testigo ${i + 1} (opcional)`}
                             options={fieldOptions}
                             control={control}
                             register={registerField(field)}

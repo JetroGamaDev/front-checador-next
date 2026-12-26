@@ -9,6 +9,7 @@ import {
     IAbsenceActContent,
     IAbsenceActFields,
     IActCredentials,
+    TActKind,
     TAbsenceActResult,
     TAbsenceActStatus,
 } from "@/lib/absenceActs/interface";
@@ -54,18 +55,22 @@ export function ActResultBadge({ result }: { result?: TAbsenceActResult | null }
     return <span className="text-muted">—</span>;
 }
 
-// Campos del acta: los usan el modal de "Generar acta" y el de "Editar acta"
+// Campos del acta: los usan el modal de "Generar acta" y el de "Editar acta".
+// kind="penalty" (acta de penalización): sin horario ni aviso, con el día en que regresa a laborar
 export function ActFieldsForm({
     register,
     errors,
     declined,
     disabled = false,
+    kind = "absence",
 }: {
     register: UseFormRegister<IAbsenceActFields>;
     errors: FieldErrors<IAbsenceActFields>;
     declined: boolean;
     disabled?: boolean;
+    kind?: TActKind;
 }) {
+    const isPenalty = kind === "penalty";
     return (
         <div className="d-flex flex-column gap-3">
             <Form.Group>
@@ -85,6 +90,27 @@ export function ActFieldsForm({
                 <Form.Control.Feedback type="invalid">{errors.workplace?.message}</Form.Control.Feedback>
             </Form.Group>
 
+            <ConditionalRender cond={isPenalty}>
+                <Form.Group>
+                    <Form.Label className="fw-semibold">Día en que regresa a laborar</Form.Label>
+                    <Form.Control
+                        type="text"
+                        disabled={disabled}
+                        placeholder="dd/mm/aaaa"
+                        isInvalid={!!errors.returnDate}
+                        {...register("returnDate", {
+                            validate: {
+                                filled: (v) => !isPenalty || !!String(v ?? "").trim() || "Captura el día en que regresa a laborar",
+                                length: textLength(0, 100),
+                            },
+                        })}
+                        maxLength={100}
+                    />
+                    <Form.Control.Feedback type="invalid">{errors.returnDate?.message}</Form.Control.Feedback>
+                </Form.Group>
+            </ConditionalRender>
+
+            <ConditionalRender cond={!isPenalty}>
             <Form.Group>
                 <Form.Label className="fw-semibold">Horario</Form.Label>
                 <Form.Control
@@ -93,7 +119,7 @@ export function ActFieldsForm({
                     isInvalid={!!errors.schedule}
                     {...register("schedule", {
                         validate: {
-                            filled: (v) => !!String(v ?? "").trim() || "Captura el horario del trabajador",
+                            filled: (v) => isPenalty || !!String(v ?? "").trim() || "Captura el horario del trabajador",
                             length: textLength(0, 200),
                         },
                     })}
@@ -113,6 +139,7 @@ export function ActFieldsForm({
                     maxLength={1500}
                 />
             </Form.Group>
+            </ConditionalRender>
 
             <Form.Group>
                 <Form.Label className="fw-semibold">Manifestación del trabajador</Form.Label>
@@ -276,5 +303,6 @@ export function actFieldsDefaults(fields?: Partial<IAbsenceActFields> | null): I
         noticeText: fields?.noticeText ?? "",
         workerStatement: fields?.workerStatement ?? "",
         workerDeclinedStatement: fields?.workerDeclinedStatement === true,
+        returnDate: fields?.returnDate ?? "",
     };
 }

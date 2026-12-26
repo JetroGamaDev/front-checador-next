@@ -17,6 +17,12 @@ import ModalBlur from "../ModalBlur"
 import DeletePenaltyModal from "./DeletePenaltyModal"
 import { findLeaderSignature, isLeaderLabel } from "@/lib/leaderSignature"
 import LeaderSlotNote from "../LeaderSlotNote"
+import ErrorOverlay from "../ErrorOverlay"
+import ActFormModal from "../absenceActs/ActFormModal"
+import { getPenaltyActDraft } from "@/app/actions/penaltyActs-actions"
+import { fetchEmployees } from "@/app/actions/employee-actions"
+import { Employee } from "@/lib/definitions"
+import { IPenaltyActByPenalty, IPenaltyActDraft } from "@/lib/penaltyActs/interface"
 
 
 function fullName(p?: { name?: string; lastName?: string } | null) {
@@ -26,8 +32,11 @@ function fullName(p?: { name?: string; lastName?: string } | null) {
 
 export function PenaltyOne({
     penalty,
+    actInfo = null,
 }: {
     penalty: IPenaltyForOffeses | null;
+    // Acta de penalización de esta penalización (null si no se pudo consultar)
+    actInfo?: IPenaltyActByPenalty | null;
 }) {
 
     //Const
@@ -43,6 +52,12 @@ export function PenaltyOne({
     const handlePenaltySignature = () => setPenaltySignatureModal(true);
     const fechas = penalty?.dateOfAbsence ?? [];
     const [showDeleteModal, setShowDeleteModal] = useState(false);
+    // Acta de penalización (solo penalizaciones por faltas injustificadas; el back decide canCreate)
+    const existingAct = actInfo?.act ?? null;
+    const canCreateAct = !existingAct && actInfo?.canCreate === true;
+    const [actDraft, setActDraft] = useState<IPenaltyActDraft | null>(null);
+    const [actEmployees, setActEmployees] = useState<Employee[]>([]);
+    const [errorMsg, setErrorMsg] = useState("");
 
     const signatures: ISignaturesPenalties[] = useMemo(() => penalty?.signatures ?? [], [penalty?.signatures]);
 
@@ -110,6 +125,39 @@ export function PenaltyOne({
         }, 100);
     }
 
+    // "Generar acta": primero el borrador del back (datos precargados y firmantes), luego el modal
+    const handleOpenActDraft = async () => {
+        if (!penalty) return;
+        try {
+            setLoading(true);
+            setMessageLoading("Preparando acta...");
+            const [res, employeesRes] = await Promise.all([
+                getPenaltyActDraft({ idPenalty: Number(penalty.id) }),
+                fetchEmployees({ page: 1, limit: 500 }),
+            ]);
+            setLoading(false);
+            if (!res.success || !res.data) {
+                setErrorMsg(res.message || "No se pudo cargar el borrador del acta");
+                return;
+            }
+            setActEmployees(employeesRes.data ?? []);
+            setActDraft(res.data);
+        } catch {
+            setLoading(false);
+            setErrorMsg("Error inesperado, intenta de nuevo");
+        }
+    };
+
+    // from=penalty: "Regresar" del acta vuelve a esta penalización
+    const handleViewAct = () => {
+        if (!existingAct) return;
+        setLoading(true);
+        setMessageLoading("Abriendo acta...");
+        router.push(`/app/penaltyActs?view_type=form&id=${existingAct.id}&from=penalty`);
+    };
+
+    const actDates = (dates?: string[] | null) => (dates ?? []).map((d) => formatCreatedAt(d)).join(", ");
+
     const upperCase = (text?: string) => {
         return text?.toUpperCase() || "";
     };
@@ -169,6 +217,34 @@ export function PenaltyOne({
                                     <span className="d-none d-md-inline ms-2">
                                         Eliminar penalización
                                     </span>
+                                </Button>
+                            </OverLay>
+                        </ConditionalRender>
+
+                        <ConditionalRender cond={!!existingAct}>
+                            <OverLay string="Abre el acta de penalización de esta penalización">
+                                <Button
+                                    className="d-inline-flex align-items-center justify-content-center fw-semibold px-2 px-md-3"
+                                    variant="outline-info"
+                                    onClick={handleViewAct}
+                                    disabled={loading}
+                                >
+                                    <i className="bi bi-file-earmark-text" />
+                                    <span className="d-none d-md-inline ms-2">Ver acta</span>
+                                </Button>
+                            </OverLay>
+                        </ConditionalRender>
+
+                        <ConditionalRender cond={canCreateAct}>
+                            <OverLay string="Genera el acta de penalización por falta injustificada">
+                                <Button
+                                    className="d-inline-flex align-items-center justify-content-center fw-semibold px-2 px-md-3"
+                                    variant="warning"
+                                    onClick={handleOpenActDraft}
+                                    disabled={loading}
+                                >
+                                    <i className="bi bi-file-earmark-plus" />
+                                    <span className="d-none d-md-inline ms-2">Generar acta</span>
                                 </Button>
                             </OverLay>
                         </ConditionalRender>
@@ -505,6 +581,38 @@ export function PenaltyOne({
                             id={String(penalty?.id)}
                             title={showSubManagerSign && !showCurrentUser ? "Firma del líder" : undefined}
                         />
+
+                        <ConditionalRender cond={!!actDraft}>
+                            <ModalBlur onClose={() => setActDraft(null)}>
+                                <ActFormModal
+                                    mode="create"
+                                    kind="penalty"
+                                    idPenalty={Number(penalty.id)}
+                                    info={{
+                                        employeeName: actDraft?.employeeName,
+                                        employeePosition: actDraft?.employeePosition,
+                                        absenceDate: actDraft?.absenceDates?.[0] ?? null,
+                                        suspension: actDates(actDraft?.suspensionDates),
+                                        signatures: actDraft?.signatures ?? [],
+                                    }}
+                                    defaults={actDraft?.fields}
+                                    problem={actDraft?.problem}
+                                    problemAbsenceId={actDraft?.problemAbsenceId}
+                                    employees={actEmployees}
+                                    witnessExcludedIds={
+                                        actDraft?.witnessExcludedIds ??
+                                        (actDraft?.signatures ?? [])
+                                            .filter((s) => !s.key.startsWith("WITNESS_") && s.idSignatory)
+                                            .map((s) => Number(s.idSignatory))
+                                    }
+                                    onClose={() => setActDraft(null)}
+                                />
+                            </ModalBlur>
+                        </ConditionalRender>
+
+                        <ConditionalRender cond={!!errorMsg}>
+                            <ErrorOverlay message={errorMsg} onDone={() => setErrorMsg("")} />
+                        </ConditionalRender>
 
                         <ConditionalRender cond={showDeleteModal}>
                             <ModalBlur onClose={() => setShowDeleteModal(false)}>

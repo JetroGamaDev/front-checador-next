@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Card, Col, Container, Row } from "react-bootstrap";
-import { getAbsenceActPdf, getAbsenceActProof, getAbsenceActSignature, refuseAbsenceAct } from "@/app/actions/absenceActs-actions";
+import { getAbsenceActPdf, getAbsenceActProof, getAbsenceActSignature } from "@/app/actions/absenceActs-actions";
 import { fetchEmployees } from "@/app/actions/employee-actions";
 import { useModals } from "@/context/ModalContext";
 import { Employee } from "@/lib/definitions";
@@ -133,36 +133,8 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
         }
     };
 
-    // Los testigos ya están en el acta: solo se confirma la negativa
-    const handleRefuse = () => {
-        modalConfirm("¿Seguro que quieres registrar que el trabajador se negó a firmar?", async () => {
-            try {
-                setFeedback("loading");
-                setFeedbackMsg("Registrando negativa...");
-
-                const res = await refuseAbsenceAct({ id: act.id });
-
-                if (!res.success) {
-                    // Acta creada antes del cambio: hay que escoger los testigos
-                    if (res.status === 400 && /no tiene testigos/i.test(res.message ?? "")) {
-                        await openWithEmployees("refusal");
-                        return;
-                    }
-                    setRefreshOnError(res.status === 409);
-                    setFeedbackMsg(res.message || "No se pudo registrar la negativa a firmar");
-                    setFeedback("error");
-                    return;
-                }
-
-                if (res.data?.id) setAct(res.data);
-                setFeedbackMsg(res.message || "Negativa registrada correctamente");
-                setFeedback("success");
-            } catch {
-                setFeedbackMsg("Error inesperado, intenta de nuevo");
-                setFeedback("error");
-            }
-        });
-    };
+    // La negativa se registra con los testigos (de 2 a 4) que firman en lugar del trabajador (el modal confirma)
+    const handleRefuse = () => openWithEmployees("refusal");
 
     // Comprobante anexo de la determinación en otra pestaña
     const handleProof = () => {
@@ -514,6 +486,7 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
                         employees={modal.employees}
                         witnessExcludedIds={witnessExcludedIds}
                         initialWitnesses={witnessesFromSignatures(act.signatures)}
+                        showWitnesses={act.workerRefusedToSign === true}
                         onClose={() => setModal(null)}
                         onSaved={applyAct}
                     />
@@ -526,6 +499,7 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
                         actId={act.id}
                         witnessExcludedIds={witnessExcludedIds}
                         employees={modal.employees}
+                        initialWitnesses={witnessesFromSignatures(act.signatures)}
                         onClose={() => setModal(null)}
                         onSaved={applyAct}
                     />

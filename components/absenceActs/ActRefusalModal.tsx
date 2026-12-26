@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { Button, Card, Form } from "react-bootstrap";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { refuseAbsenceAct } from "@/app/actions/absenceActs-actions";
+import { refusePenaltyAct } from "@/app/actions/penaltyActs-actions";
 import { useModals } from "@/context/ModalContext";
 import { Employee } from "@/lib/definitions";
-import { IAbsenceAct } from "@/lib/absenceActs/interface";
+import { IAbsenceAct, TActKind } from "@/lib/absenceActs/interface";
 import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
 import SuccessOverlay from "../SuccessOverlay";
@@ -25,20 +26,26 @@ import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
-// Solo para actas creadas antes de que los testigos se eligieran al crear:
-// el back respondió "Esta acta no tiene testigos" y hay que escoger 4 para registrar la negativa.
+// "Se negó a firmar": se registra la negativa del trabajador con los testigos de asistencia (de 2 a 4) que firman en su lugar
+// (los testigos solo se piden en este caso). Sirve para las dos actas (kind="penalty": acta de penalización).
 export default function ActRefusalModal({
+    kind = "absence",
     actId,
     witnessExcludedIds,
     employees,
+    initialWitnesses,
     onClose,
     onSaved,
 }: {
+    kind?: TActKind;
     actId: number;
     // Trabajador, líder y DOH no pueden ser testigos
     witnessExcludedIds: number[];
     employees: Employee[];
+    // Testigos que ya tenga el acta (versiones anteriores los pedían al crear): se precargan
+    initialWitnesses?: TWitnessInputs;
     onClose: () => void;
+    // El acta de penalización tiene otra forma; quien la usa la convierte
     onSaved: (act: IAbsenceAct | undefined) => void;
 }) {
     const router = useRouter();
@@ -55,7 +62,7 @@ export default function ActRefusalModal({
         watch,
         getValues,
         formState: { errors },
-    } = useForm<TWitnessInputs>({ defaultValues: emptyWitnesses });
+    } = useForm<TWitnessInputs>({ defaultValues: initialWitnesses ?? emptyWitnesses });
     const onFormError = useFormErrorAlert();
 
     const options = useMemo(() => buildWitnessOptions(employees, witnessExcludedIds), [employees, witnessExcludedIds]);
@@ -70,7 +77,9 @@ export default function ActRefusalModal({
                 setFeedback("loading");
                 setFeedbackMsg("Registrando testigos...");
 
-                const res = await refuseAbsenceAct({ id: actId, witnesses });
+                const res = kind === "penalty"
+                    ? await refusePenaltyAct({ id: actId, witnesses })
+                    : await refuseAbsenceAct({ id: actId, witnesses });
 
                 if (!res.success) {
                     setConflict(res.status === 409);
@@ -79,7 +88,7 @@ export default function ActRefusalModal({
                     return;
                 }
 
-                setSavedAct(res.data);
+                setSavedAct(res.data as IAbsenceAct | undefined);
                 setFeedbackMsg(res.message || "Negativa registrada correctamente");
                 setFeedback("success");
             } catch {
@@ -98,7 +107,7 @@ export default function ActRefusalModal({
                         El trabajador se negó a firmar
                     </h5>
                     <p className="text-muted small mb-3">
-                        Esta acta se creó sin testigos de asistencia. Escoge a 4 empleados distintos para registrar la negativa; se agregarán sus recuadros de firma.
+                        Se asienta la negativa y, en lugar del trabajador, firman los testigos de asistencia. Escoge de 2 a 4 empleados distintos; les llegará el aviso para firmar.
                     </p>
 
                     <Form onSubmit={handleSubmit((values) => onSubmit(trimFormValues(values)), onFormError)} noValidate>
