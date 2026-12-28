@@ -270,7 +270,7 @@ export default function AbsenceActsTableClient({
                                                             </span>
                                                         </ConditionalRender>
                                                     </td>
-                                                    <td className="text-center">{formatCreatedAt(row.absenceDate ?? undefined)}</td>
+                                                    <td className="text-center">{formatDateMx(row.absenceDate ?? undefined)}</td>
                                                     <td className="text-center">
                                                         <ActStatusBadge status={row.status} />
                                                     </td>

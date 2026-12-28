@@ -9,7 +9,7 @@ import { getPenaltyActPdf } from "@/app/actions/penaltyActs-actions";
 import { fetchEmployees } from "@/app/actions/employee-actions";
 import { useModals } from "@/context/ModalContext";
 import { Employee } from "@/lib/definitions";
-import { formatDateHours, formatCreatedAt } from "@/lib/helpers";
+import { formatDateHours, formatCreatedAt, formatDateMx } from "@/lib/helpers";
 import { openBlankTab, showPdfInTab } from "@/lib/openPdfTab";
 import { IAbsenceAct, IAbsenceActSignature } from "@/lib/absenceActs/interface";
 import { IPenaltyAct, IPenaltyActContent } from "@/lib/penaltyActs/interface";
@@ -34,6 +34,10 @@ type OpenModal =
     // "Se negó a firmar": se escogen los testigos (de 2 a 4) que firman en lugar del trabajador
     | { type: "refusal"; employees: Employee[] }
     | null;
+
+// Las faltas tienen hora (p. ej. 20:00 de México): su día se saca en hora de México, no en UTC
+const joinAbsenceDates = (dates?: (string | null)[] | null) =>
+    (dates ?? []).filter(Boolean).map((d) => formatDateMx(d ?? undefined)).join(", ");
 
 const joinDates = (dates?: (string | null)[] | null) =>
     (dates ?? []).filter(Boolean).map((d) => formatCreatedAt(d ?? undefined)).join(", ");
@@ -310,7 +314,7 @@ export default function PenaltyActView({ act: initialAct }: { act: IPenaltyAct }
                     <p className="text-muted mb-0 ms-1 text-uppercase">
                         {act.employeeName || "—"}
                         {act.employeePosition ? ` · ${act.employeePosition}` : ""}
-                        {` · Falta del ${joinDates(act.absenceDates) || "—"}`}
+                        {` · Falta del ${joinAbsenceDates(act.absenceDates) || "—"}`}
                         {` · Suspensión: ${joinDates(act.suspensionDates) || "—"}`}
                     </p>
 

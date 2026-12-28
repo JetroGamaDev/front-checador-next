@@ -7,7 +7,7 @@ import { SubmitHandler, useForm, UseFormRegister } from "react-hook-form";
 import { createAbsenceAct, updateAbsenceAct } from "@/app/actions/absenceActs-actions";
 import { createPenaltyAct, updatePenaltyAct } from "@/app/actions/penaltyActs-actions";
 import { useModals } from "@/context/ModalContext";
-import { formatCreatedAt, trimFormValues } from "@/lib/helpers";
+import { formatDateMx, trimFormValues } from "@/lib/helpers";
 import { useFormErrorAlert } from "@/hooks/useFormErrorAlert";
 import { Employee } from "@/lib/definitions";
 import { IAbsenceAct, IAbsenceActFields, TActKind } from "@/lib/absenceActs/interface";
@@ -244,7 +244,7 @@ export default function ActFormModal({
                                 </Col>
                                 <Col xs={12} md={3}>
                                     <div className="text-muted small">Día de la inasistencia</div>
-                                    <div className="fw-semibold">{formatCreatedAt(info.absenceDate ?? undefined)}</div>
+                                    <div className="fw-semibold">{formatDateMx(info.absenceDate ?? undefined)}</div>
                                 </Col>
                                 <ConditionalRender cond={isPenalty}>
                                     <Col xs={12}>

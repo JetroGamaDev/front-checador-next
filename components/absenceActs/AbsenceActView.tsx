@@ -9,7 +9,7 @@ import { getAbsenceActPdf, getAbsenceActProof, getAbsenceActSignature } from "@/
 import { fetchEmployees } from "@/app/actions/employee-actions";
 import { useModals } from "@/context/ModalContext";
 import { Employee } from "@/lib/definitions";
-import { formatCreatedAt, formatDateHours } from "@/lib/helpers";
+import { formatDateHours, formatDateMx } from "@/lib/helpers";
 import { openBlankTab, showPdfInTab } from "@/lib/openPdfTab";
 import { IAbsenceAct, IAbsenceActSignature } from "@/lib/absenceActs/interface";
 import ConditionalRender from "../ConditionalRender";
@@ -300,7 +300,7 @@ export default function AbsenceActView({ act: initialAct }: { act: IAbsenceAct }
                     <p className="text-muted mb-0 ms-1 text-uppercase">
                         {act.employeeName || "—"}
                         {act.employeePosition ? ` · ${act.employeePosition}` : ""}
-                        {` · Falta del ${formatCreatedAt(act.absenceDate ?? undefined)}`}
+                        {` · Falta del ${formatDateMx(act.absenceDate ?? undefined)}`}
                     </p>
 
                     <ConditionalRender cond={act.status === "CANCELADA"}>
