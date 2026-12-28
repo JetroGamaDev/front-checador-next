@@ -212,16 +212,14 @@ export default function ActFormModal({
                             {/* Directo a la falta para generar (o revisar) su acta de inasistencia */}
                             <ConditionalRender cond={!!problemAbsenceId}>
                                 <div className="mt-2">
+                                    {/* En otra pestaña: la penalización y este modal se quedan abiertos */}
                                     <Button
+                                        href={`/app/absences?view_type=form&id=${problemAbsenceId}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
                                         variant="outline-danger"
                                         size="sm"
                                         className="d-inline-flex align-items-center gap-2 fw-semibold"
-                                        disabled={feedback === "loading"}
-                                        onClick={() => {
-                                            setFeedbackMsg("Cargando...");
-                                            setFeedback("loading");
-                                            router.push(`/app/absences?view_type=form&id=${problemAbsenceId}`);
-                                        }}
                                     >
                                         <i className="bi bi-box-arrow-up-right" />
                                         Ir a la falta
