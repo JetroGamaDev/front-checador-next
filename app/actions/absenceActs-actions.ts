@@ -13,6 +13,7 @@ import {
     IAbsenceActList,
     IAbsenceActRow,
     IActCredentials,
+    IActTabPermissions,
     TAbsenceActResult,
     TAbsenceActScope,
 } from "@/lib/absenceActs/interface";
@@ -351,6 +352,22 @@ export async function getAbsenceActProof({
 }
 
 // ---------- Buzón ----------
+
+// Permisos de actas de la sesión, leídos del back: la sesión de un empleado no trae sus permisos
+// (session.user.permissions llega vacío), así que no sirve revisarlos aquí
+export async function fetchMyAbsenceActPermissions(): Promise<ActionResponse<IActTabPermissions>> {
+    try {
+        const { apiToken, apiUrl } = await storeToken();
+        const res = await axios.get(`${apiUrl}/absence-act/my-permissions`, {
+            headers: { Authorization: `Bearer ${apiToken}` },
+        });
+        const data = res.data?.data ?? {};
+        return { success: true, message: res.data?.message ?? "", data: { create: data.create === true, view: data.view === true } };
+    } catch (error) {
+        const { message, status } = apiError(error, "No se pudieron consultar los permisos de actas de inasistencia");
+        return { success: false, message, status };
+    }
+}
 
 export async function fetchAbsenceActs({
     scope = "pending",

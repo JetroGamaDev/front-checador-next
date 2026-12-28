@@ -425,23 +425,23 @@ export default function AbsencesTableClient({
         {
             key: "department",
             label: "Departamento",
-            accessor: (e) => e.department.nameDepartment,
+            accessor: (e) => e.department?.nameDepartment ?? "",
             filterable: true,
             type: "string",
             render: (e) =>
                 <div className="text-uppercase">
-                    {e.department.nameDepartment || "-"}
+                    {e.department?.nameDepartment || "-"}
                 </div>
         },
         {
             key: "position",
             label: "Puesto",
-            accessor: (e) => e.position.namePosition,
+            accessor: (e) => e.position?.namePosition ?? "",
             filterable: true,
             type: "string",
             render: (e) =>
                 <div className="text-uppercase">
-                    {e.position.namePosition || "-"}
+                    {e.position?.namePosition || "-"}
                 </div>
         },
         {

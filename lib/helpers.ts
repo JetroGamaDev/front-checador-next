@@ -103,6 +103,13 @@ export function formatParseHours(value?: string) {
   return m.isValid() ? m.format("hh:mm A") : "—";
 }
 
+// Hora de una fecha que el back manda como texto "DD/MM/YYYY HH:mm" (createdAt de usuarios).
+export function formatParseTime(value?: string) {
+  if (!value) return "—";
+  const m = moment.tz(value, "DD/MM/YYYY HH:mm", true, "America/Mexico_City");
+  return m.isValid() ? m.format("hh:mm A") : "—";
+}
+
 // Quita los espacios al inicio y al final de todos los textos de un formulario
 // antes de mandarlo a la API. Recorre objetos y listas anidadas; no toca archivos,
 // fechas ni números. Las contraseñas se dejan intactas porque un espacio puede ser

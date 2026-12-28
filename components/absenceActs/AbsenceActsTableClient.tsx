@@ -44,9 +44,9 @@ export default function AbsenceActsTableClient({
     scope: TAbsenceActScope;
     search?: string;
     status?: string;
-    // "Todas": solo DOH y líderes, y si el back no responde 400/403 por permiso
+    // "Todas": con el permiso de ver actas de ese tipo (ver_actas_inasistencia / ver_actas_penalizacion), y si el back no responde 400/403
     canSeeAll: boolean;
-    // "Creadas por mí": solo DOH
+    // "Creadas por mí": con el permiso de generar actas de ese tipo (generar_acta_inasistencia / generar_acta_penalizacion)
     canSeeCreated: boolean;
     // Empleado de la sesión (para el filtro de testigos de "Donde participo")
     myId: number;

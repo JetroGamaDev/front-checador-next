@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { ActionResponse } from "@/lib/definitions";
 import { storeToken } from "@/lib/useToken";
 import { base64ToBlob } from "@/lib/helpers";
-import { IActCredentials } from "@/lib/absenceActs/interface";
+import { IActCredentials, IActTabPermissions } from "@/lib/absenceActs/interface";
 import {
     IPenaltyAct,
     IPenaltyActByPenalty,
@@ -254,6 +254,22 @@ export async function getPenaltyActPdf({ id }: { id: number }): Promise<ActionRe
 }
 
 // ---------- Buzón ----------
+
+// Permisos de actas de la sesión, leídos del back: la sesión de un empleado no trae sus permisos
+// (session.user.permissions llega vacío), así que no sirve revisarlos aquí
+export async function fetchMyPenaltyActPermissions(): Promise<ActionResponse<IActTabPermissions>> {
+    try {
+        const { apiToken, apiUrl } = await storeToken();
+        const res = await axios.get(`${apiUrl}/penalty-act/my-permissions`, {
+            headers: { Authorization: `Bearer ${apiToken}` },
+        });
+        const data = res.data?.data ?? {};
+        return { success: true, message: res.data?.message ?? "", data: { create: data.create === true, view: data.view === true } };
+    } catch (error) {
+        const { message, status } = apiError(error, "No se pudieron consultar los permisos de actas de penalización");
+        return { success: false, message, status };
+    }
+}
 
 export async function fetchPenaltyActs({
     scope = "pending",

@@ -11,7 +11,7 @@ import ConditionalRender from "../ConditionalRender";
 import Loading from "../LoadingSpinner";
 import OverLay from "../templates/OverLay";
 import UserOneError from "./usersMessageError";
-import { formatParse, formatParseHours } from "@/lib/helpers";
+import { formatParse, formatParseTime } from "@/lib/helpers";
 import { formatLabel } from "../devices/DevicesTableClient";
 import { useModals } from "@/context/ModalContext";
 import { resetTwoFactor } from "@/app/actions/twoFactor-actions";
@@ -379,7 +379,7 @@ export default function ShowInfoOneUser({
                         </div>
 
                         <span className="fw-semibold text-end">
-                          {formatParseHours(user.createdAt) ?? "—"}
+                          {formatParseTime(user.createdAt)}
                         </span>
                       </div>
                     </div>

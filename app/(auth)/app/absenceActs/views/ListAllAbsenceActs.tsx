@@ -1,4 +1,4 @@
-import { fetchAbsenceActs } from "@/app/actions/absenceActs-actions";
+import { fetchAbsenceActs, fetchMyAbsenceActPermissions } from "@/app/actions/absenceActs-actions";
 import AbsenceActsTableClient from "@/components/absenceActs/AbsenceActsTableClient";
 import { TAbsenceActScope } from "@/lib/absenceActs/interface";
 import { auth } from "@/lib/auth";
@@ -37,30 +37,21 @@ export default async function ListAllAbsenceActs({
         return <AbsenceActInfoOne id={id} />;
     }
 
-    // "Creadas por mí" solo para DOH; "Todas" solo para DOH y líderes (además el back debe permitirla)
-    const session = await auth();
-    const roles = session?.user?.roles;
-    const isDoh = !!roles?.isDoh;
-    const isLeader = !!roles?.isLeader;
+    // Pestañas por permiso: "Creadas por mí" con generar_acta_inasistencia y "Todas" con ver_actas_inasistencia.
+    // Los permisos se piden al back: la sesión de un empleado no trae sus permisos
+    const [session, permsRes] = await Promise.all([auth(), fetchMyAbsenceActPermissions()]);
+    const canSeeCreated = permsRes.success && permsRes.data?.create === true;
+    const canSeeAll = permsRes.success && permsRes.data?.view === true;
     const myId = Number(session?.user?.idEmployee) || 0;
 
     const pageParse = Math.max(Number(page || "1") || 1, 1);
     const limitParse = Math.min(Math.max(Number(limit || "20") || 20, 1), 100);
     const requested: TAbsenceActScope = SCOPES.includes(scope as TAbsenceActScope) ? (scope as TAbsenceActScope) : "pending";
-    // Pestaña que el rol no tiene (por ejemplo, escrita a mano en la URL): se abre "Por firmar"
-    const allowedByRole = (s: TAbsenceActScope) =>
-        s === "created" ? isDoh : s === "all" ? isDoh || isLeader : true;
-    const scopeParse: TAbsenceActScope = allowedByRole(requested) ? requested : "pending";
+    // Pestaña sin permiso (por ejemplo, escrita a mano en la URL): se abre "Por firmar"
+    const allowed = (s: TAbsenceActScope) => (s === "created" ? canSeeCreated : s === "all" ? canSeeAll : true);
+    const scopeParse: TAbsenceActScope = allowed(requested) ? requested : "pending";
 
-    // La pestaña "Todas" solo se muestra si el back la permite (responde 400/403 sin permiso);
-    // si el rol no la tiene ni se pregunta
-    const [list, allProbe] = await Promise.all([
-        fetchAbsenceActs({ scope: scopeParse, page: pageParse, limit: limitParse, search, status }),
-        scopeParse === "all" || !(isDoh || isLeader) ? Promise.resolve(null) : fetchAbsenceActs({ scope: "all", page: 1, limit: 1 }),
-    ]);
-
-    const allResult = scopeParse === "all" ? list : allProbe;
-    const canSeeAll = (isDoh || isLeader) && !!allResult && (allResult.success || (allResult.status !== 400 && allResult.status !== 403));
+    const list = await fetchAbsenceActs({ scope: scopeParse, page: pageParse, limit: limitParse, search, status });
 
     return (
         <AbsenceActsTableClient
@@ -72,7 +63,7 @@ export default async function ListAllAbsenceActs({
             search={search}
             status={status}
             canSeeAll={canSeeAll}
-            canSeeCreated={isDoh}
+            canSeeCreated={canSeeCreated}
             myId={myId}
             errorMessage={list.success ? "" : list.message}
         />

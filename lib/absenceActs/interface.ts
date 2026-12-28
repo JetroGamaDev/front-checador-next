@@ -29,6 +29,13 @@ export interface IAbsenceActByAbsence {
     canCreate: boolean;
 }
 
+// Permisos de actas de la sesión (GET /absence-act/my-permissions y /penalty-act/my-permissions):
+// create = pestaña "Creadas por mí", view = pestaña "Todas"
+export interface IActTabPermissions {
+    create: boolean;
+    view: boolean;
+}
+
 // GET /absence-act/draft/:idAbsence
 export interface IAbsenceActDraft {
     employeeName?: string | null;
