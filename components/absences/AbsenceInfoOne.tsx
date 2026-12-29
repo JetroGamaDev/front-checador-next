@@ -684,6 +684,17 @@ export function AbsenceOne({
                                                                 </div>
 
                                                                 <div className="border rounded-3 p-3 d-flex align-items-center gap-3">
+                                                                    <i className="bi bi-phone text-primary fs-5" />
+                                                                    <div>
+                                                                        <div className="text-muted small">Dispositivo</div>
+                                                                        <div className="fw-semibold">{activeCheck.device?.name || "Sin registro"}</div>
+                                                                        {activeCheck.modifiedDevice && (
+                                                                            <div className="text-muted small">Modificado desde: {activeCheck.modifiedDevice.name}</div>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+
+                                                                <div className="border rounded-3 p-3 d-flex align-items-center gap-3">
                                                                     <i className="bi bi-signpost-split text-primary fs-5" />
                                                                     <div>
                                                                         <div className="text-muted small">Horario preestablecido del Empleado</div>

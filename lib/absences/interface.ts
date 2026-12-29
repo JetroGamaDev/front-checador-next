@@ -46,7 +46,16 @@ export interface IAbsence {
     checks: IChecks[];
 }
 
+// Dispositivo desde el que se hizo una acción (lo sella el back)
+export interface IAuditDevice {
+    type: "app" | "web" | "sistema" | "desconocido";
+    name: string;
+    ip?: string;
+}
+
 export interface IChecks {
+    device?: IAuditDevice;
+    modifiedDevice?: IAuditDevice;
     id: string;
     timestamp: string;
     type: string;

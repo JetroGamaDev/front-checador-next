@@ -4,6 +4,7 @@ import "./globals.css";
 import "bootswatch/dist/litera/bootstrap.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import { Toaster } from "react-hot-toast";
+import "@/lib/clientDevice"; // reenvía al back el navegador y la IP del usuario
 
 export const metadata: Metadata = {
   title: "Portal Gama",
