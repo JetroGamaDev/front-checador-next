@@ -1,7 +1,7 @@
 "use client";
 
 import { identifyEmployeeByFace } from "@/app/actions/employee-actions";
-import { requestSessionCheck } from "@/lib/sessionEvents";
+import { notifySessionExpired } from "@/lib/sessionEvents";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, Col, Row, Spinner } from "react-bootstrap";
 import ConditionalRender from "../ConditionalRender";
@@ -219,7 +219,7 @@ const handleOpenCamera = useCallback(async () => {
         setFeedback("error");
         setFeedbackMsg(res.message || "No se pudo validar por rostro");
         onCheckError?.({ status: res.status, message: res.message });
-        if (res.status === 401) requestSessionCheck();
+        if (res.status === 401) notifySessionExpired();
         return;
       }
 

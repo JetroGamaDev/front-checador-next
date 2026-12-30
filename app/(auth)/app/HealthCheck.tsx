@@ -1,12 +1,12 @@
 "use client";
 
-import { getWelcome } from "@/app/actions/entry-actions";
+import type { getWelcome } from "@/app/actions/entry-actions";
 import { signOut } from "next-auth/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { clearMenuCache } from "@/lib/menuCache";
 import { getQueueSnapshot } from "@/lib/checador/offlineQueue";
-import { SESSION_CHECK_EVENT } from "@/lib/sessionEvents";
+import { SESSION_EXPIRED_EVENT } from "@/lib/sessionEvents";
 
 // La sesión también se revisa sin cambiar de pantalla (p. ej. un checador que se queda abierto)
 const CHECK_MS = 60_000;
@@ -24,6 +24,12 @@ function HealthCheck() {
     signOut({ redirectTo: "/auth" });
   }, []);
 
+  // Igual que la app: no se saca de golpe, se muestra la alerta y su botón cierra la sesión
+  const showExpired = useCallback(() => {
+    setPendingChecks(getQueueSnapshot().length);
+    setResponse("sessionExpired");
+  }, []);
+
   // showErrors: solo al cambiar de pantalla; en las revisiones automáticas un error suelto no bloquea
   const checkSession = useCallback(
     async (showErrors: boolean) => {
@@ -31,7 +37,9 @@ function HealthCheck() {
 
       let res: Awaited<ReturnType<typeof getWelcome>>;
       try {
-        res = await getWelcome();
+        const request = await fetch("/api/session-check", { cache: "no-store" });
+        if (!request.ok) return;
+        res = await request.json();
       } catch {
         return; // no se pudo llegar al servidor
       }
@@ -47,16 +55,14 @@ function HealthCheck() {
         return;
       }
 
-      // Igual que la app: no se saca de golpe, se muestra la alerta y su botón cierra la sesión
       if (res.message === "sessionExpired") {
-        setPendingChecks(getQueueSnapshot().length);
-        setResponse(res.message);
+        showExpired();
         return;
       }
 
       if (showErrors) setResponse(res.message);
     },
-    [router]
+    [router, showExpired]
   );
 
   useEffect(() => {
@@ -70,14 +76,14 @@ function HealthCheck() {
     const id = setInterval(check, CHECK_MS);
     window.addEventListener("focus", check);
     document.addEventListener("visibilitychange", check);
-    window.addEventListener(SESSION_CHECK_EVENT, check);
+    window.addEventListener(SESSION_EXPIRED_EVENT, showExpired);
     return () => {
       clearInterval(id);
       window.removeEventListener("focus", check);
       document.removeEventListener("visibilitychange", check);
-      window.removeEventListener(SESSION_CHECK_EVENT, check);
+      window.removeEventListener(SESSION_EXPIRED_EVENT, showExpired);
     };
-  }, [checkSession]);
+  }, [checkSession, showExpired]);
 
   if (!response) return null; 
 
