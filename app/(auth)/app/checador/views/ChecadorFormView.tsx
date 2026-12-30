@@ -18,6 +18,7 @@ import Loading from "@/components/LoadingSpinner";
 import { clearMenuCache } from "@/lib/menuCache";
 import { enqueueOfflineCheck, isNetworkFailure } from "@/lib/checador/offlineQueue";
 import { useOfflineChecks } from "@/hooks/useOfflineChecks";
+import { requestSessionCheck } from "@/lib/sessionEvents";
 import OfflineChecksBanner from "@/components/checador/OfflineChecksBanner";
 
 // Consulta con timeout (15 s): si falla o tarda, SWR marca error y la pantalla deja de esperar
@@ -132,7 +133,7 @@ export default function ChecadorFormView({
 
     if (!navigator.onLine) return queueOffline();
 
-    let res: ActionResponse<string>;
+    let res: ActionResponse<string> & { status?: number };
     try {
       res = await checkIn(newObj);
     } catch (error) {
@@ -147,6 +148,7 @@ export default function ChecadorFormView({
     // toast.dismiss(toastIdRef.current);
 
     if (!res.success) {
+      if (res.status === 401) requestSessionCheck();
       return res;
     }
 

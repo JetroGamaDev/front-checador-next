@@ -3,48 +3,86 @@
 import { getWelcome } from "@/app/actions/entry-actions";
 import { signOut } from "next-auth/react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { clearMenuCache } from "@/lib/menuCache";
+import { getQueueSnapshot } from "@/lib/checador/offlineQueue";
+import { SESSION_CHECK_EVENT } from "@/lib/sessionEvents";
+
+// La sesión también se revisa sin cambiar de pantalla (p. ej. un checador que se queda abierto)
+const CHECK_MS = 60_000;
 
 function HealthCheck() {
   const pathname = usePathname();
   const router = useRouter();
   const [response, setResponse] = useState<string | null>(null);
 
-  useEffect(() => {
-    const DEV_FORCE_JWT = false;
+  // Checadas sin conexión por enviar: viven en memoria y se perderían al cerrar la sesión
+  const [pendingChecks, setPendingChecks] = useState(0);
 
-    const fetchHealth = async () => {
-      const res = DEV_FORCE_JWT
-        ? { success: false, message: "jwt" }
-        : await getWelcome();
-
-      if (!res.success) {
-        // Falta capturar el código de verificación en dos pasos
-        if (res.message === "twoFactorPending") {
-          router.replace("/auth/verify");
-          return;
-        }
-
-        if (res.message === "jwt") {
-          setResponse("La sesión expiró");
-
-          // signOut();
-
-          return;
-        }
-
-        setResponse(res.message);
-      }
-    };
-
-    fetchHealth();
-  }, [pathname, router]);
-
-   const singOutHanddle = ()=>{
+  const singOutHanddle = useCallback(() => {
     clearMenuCache();
-    signOut()
-  }
+    signOut({ redirectTo: "/auth" });
+  }, []);
+
+  // showErrors: solo al cambiar de pantalla; en las revisiones automáticas un error suelto no bloquea
+  const checkSession = useCallback(
+    async (showErrors: boolean) => {
+      if (!navigator.onLine) return;
+
+      let res: Awaited<ReturnType<typeof getWelcome>>;
+      try {
+        res = await getWelcome();
+      } catch {
+        return; // no se pudo llegar al servidor
+      }
+
+      if (res.success) {
+        setResponse(null);
+        return;
+      }
+
+      // Falta capturar el código de verificación en dos pasos
+      if (res.message === "twoFactorPending") {
+        router.replace("/auth/verify");
+        return;
+      }
+
+      if (res.message === "sessionExpired") {
+        // Con checadas pendientes no se cierra sola: iniciando sesión en otra pestaña se envían
+        const pending = getQueueSnapshot().length;
+        if (pending === 0) {
+          singOutHanddle();
+          return;
+        }
+        setPendingChecks(pending);
+        setResponse(res.message);
+        return;
+      }
+
+      if (showErrors) setResponse(res.message);
+    },
+    [router, singOutHanddle]
+  );
+
+  useEffect(() => {
+    checkSession(true);
+  }, [pathname, checkSession]);
+
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState === "visible") checkSession(false);
+    };
+    const id = setInterval(check, CHECK_MS);
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener(SESSION_CHECK_EVENT, check);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener(SESSION_CHECK_EVENT, check);
+    };
+  }, [checkSession]);
 
   if (!response) return null; 
 
@@ -70,6 +108,13 @@ function HealthCheck() {
             Tu sesión ha finalizado porque el token ya no es válido.
             Para continuar vuelve a iniciar sesión.
           </p>
+
+          {response === "sessionExpired" && pendingChecks > 0 && (
+            <p className="alert alert-warning text-start">
+              Hay checadas sin enviar ({pendingChecks}). No cierres ni recargues esta pestaña:
+              abre el sistema en otra, inicia sesión y se enviarán solas. Si cierras la sesión aquí, se pierden.
+            </p>
+          )}
 
           <div className="d-grid gap-3 mt-4">
 

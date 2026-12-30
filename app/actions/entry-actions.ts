@@ -36,7 +36,8 @@ export async function getWelcome(): Promise<ActionResponse<AxiosResponse>> {
       response?.status === 401 ||
       (response?.status === 403 && response?.message === "jwt expired")
     ) {
-      redirect("/auth");
+      // La cierra HealthCheck (un redirect aquí lo atrapaba el catch y no sacaba a nadie)
+      return { success: false, message: "sessionExpired" };
     }
 
     if (response?.status >= 400) {
@@ -111,15 +112,19 @@ export async function checkIn({
           throw new Error("El registro tardó demasiado, intenta de nuevo");
         }
 
-        // Al reenviar la cola sin conexión no se redirige: se regresa el 401 para reintentar
-        // después de iniciar sesión, sin sacar al checador de la pantalla
+        // Sesión vencida: se regresa 401. En línea la pantalla avisa a HealthCheck para cerrarla;
+        // al reenviar la cola sin conexión se deja pendiente y se reintenta
         if (
           !offline &&
           (err?.response?.status === 401 ||
             (err?.response?.status === 403 &&
               err?.response?.data?.message === "jwt expired"))
         ) {
-          redirect("/auth");
+          const expired = new Error(
+            "Tu sesión venció y la checada no se registró. Vuelve a iniciar sesión"
+          ) as Error & { status?: number };
+          expired.status = 401;
+          throw expired;
         }
 
         // Se conserva el estado HTTP: el modo checador apaga el modo con 403/404

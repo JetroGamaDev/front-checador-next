@@ -15,6 +15,7 @@ import { ActionResponse, INewsletter } from "@/lib/definitions";
 import { formatDatelocal } from "@/lib/helpers";
 import { enqueueOfflineCheck, isCheckerRevoked, isNetworkFailure, QueuedCheckView } from "@/lib/checador/offlineQueue";
 import { OfflineNotice } from "@/hooks/useOfflineChecks";
+import { requestSessionCheck } from "@/lib/sessionEvents";
 import OfflineChecksBanner from "@/components/checador/OfflineChecksBanner";
 
 // Estado de la cola sin conexión: lo maneja el perfil para que siga enviando al salir del modo
@@ -114,6 +115,7 @@ export default function EmployeeCheckerView({
     }
 
     if (res.success) setMessage(res.data || "");
+    if (res.status === 401) requestSessionCheck();
     return res;
   };
 
