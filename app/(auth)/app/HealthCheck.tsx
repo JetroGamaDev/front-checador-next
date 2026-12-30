@@ -16,7 +16,7 @@ function HealthCheck() {
   const router = useRouter();
   const [response, setResponse] = useState<string | null>(null);
 
-  // Checadas sin conexión por enviar: viven en memoria y se perderían al cerrar la sesión
+  // Checadas sin conexión por enviar: viven en memoria y se perderían al cerrar la sesión (se avisa)
   const [pendingChecks, setPendingChecks] = useState(0);
 
   const singOutHanddle = useCallback(() => {
@@ -47,21 +47,16 @@ function HealthCheck() {
         return;
       }
 
+      // Igual que la app: no se saca de golpe, se muestra la alerta y su botón cierra la sesión
       if (res.message === "sessionExpired") {
-        // Con checadas pendientes no se cierra sola: iniciando sesión en otra pestaña se envían
-        const pending = getQueueSnapshot().length;
-        if (pending === 0) {
-          singOutHanddle();
-          return;
-        }
-        setPendingChecks(pending);
+        setPendingChecks(getQueueSnapshot().length);
         setResponse(res.message);
         return;
       }
 
       if (showErrors) setResponse(res.message);
     },
-    [router, singOutHanddle]
+    [router]
   );
 
   useEffect(() => {
