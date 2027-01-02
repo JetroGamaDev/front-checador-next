@@ -14,7 +14,7 @@ import ErrorOverlay from "../ErrorOverlay";
 import GenericSearchInput from "../employee/GenericSearchInput";
 import { formatDateHours } from "@/lib/helpers";
 import OverLay from "../templates/OverLay";
-import ChecadorEmployeesModal from "./ChecadorEmployeesModal";
+import ChecadorEmployeesModal, { fetchActiveEmployees } from "./ChecadorEmployeesModal";
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -141,6 +141,7 @@ export default function ChecadoresClient({
     const [feedback, setFeedback] = useState<FeedbackState>(errorMessage ? "error" : null);
     // Checador al que se le editan los empleados del modo checador
     const [employeesRow, setEmployeesRow] = useState<IChecador | null>(null);
+    const [employeesResults, setEmployeesResults] = useState<IChecadorEmployee[]>([]);
 
     const totalPages = Math.max(Math.ceil(total / limit), 1);
     const MAX_VISIBLE = 5;
@@ -246,6 +247,21 @@ export default function ChecadoresClient({
         });
     };
 
+    // El modal se abre hasta tener la lista de empleados
+    const openEmployees = async (row: IChecador) => {
+        try {
+            setFeedback("loading");
+            setFeedbackMsg("Cargando empleados...");
+
+            setEmployeesResults(await fetchActiveEmployees(""));
+            setEmployeesRow(row);
+            setFeedback(null);
+        } catch (error) {
+            setFeedbackMsg((error as Error).message || "No se pudo consultar los empleados");
+            setFeedback("error");
+        }
+    };
+
     const handleEmployeesSaved = (message: string, employees: IChecadorEmployee[]) => {
         const id = employeesRow?.id;
         setRows((prev) => prev.map((r) => (r.id === id ? { ...r, employees } : r)));
@@ -280,6 +296,7 @@ export default function ChecadoresClient({
                 <ChecadorEmployeesModal
                     key={employeesRow?.id}
                     checador={employeesRow as IChecador}
+                    initialResults={employeesResults}
                     onHide={() => setEmployeesRow(null)}
                     onSaved={handleEmployeesSaved}
                 />
@@ -424,7 +441,7 @@ export default function ChecadoresClient({
                                                                 size="sm"
                                                                 variant="outline-primary"
                                                                 aria-label={`Editar empleados de ${row.name}`}
-                                                                onClick={() => setEmployeesRow(row)}
+                                                                onClick={() => openEmployees(row)}
                                                                 disabled={feedback === "loading"}
                                                             >
                                                                 <i className="bi bi-people" />

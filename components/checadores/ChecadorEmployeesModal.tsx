@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Button, Container, Form, InputGroup } from "react-bootstrap";
 import { fetchEmployees } from "@/app/actions/employee-actions";
 import { updateChecadorEmployees } from "@/app/actions/checadores-actions";
@@ -18,42 +18,50 @@ function fullName(e: { name?: string | null; lastName?: string | null }) {
     return `${e.lastName ?? ""} ${e.name ?? ""}`.trim() || "—";
 }
 
+// Solo empleados activos (status 1) del listado de empleados que ya existe
+export async function fetchActiveEmployees(search: string): Promise<IChecadorEmployee[]> {
+    const res = await fetchEmployees({ page: 1, limit: 20, status: "1", search });
+    if (res.error) throw new Error(res.error);
+    return (res.data ?? [])
+        .filter((e) => !!e.id)
+        .map((e) => ({ id: Number(e.id), idCheck: e.idCheck ?? null, name: e.name, lastName: e.lastName }));
+}
+
 // Empleados que pueden usar este checador desde su perfil (modo checador).
 // Guardar reemplaza la lista completa; sin nadie seleccionado se guarda [].
 export default function ChecadorEmployeesModal({
     checador,
+    initialResults,
     onHide,
     onSaved,
 }: {
     checador: IChecador;
+    // Primera lista ya consultada: el modal se abre con ella
+    initialResults: IChecadorEmployee[];
     onHide: () => void;
     onSaved: (message: string, employees: IChecadorEmployee[]) => void;
 }) {
     const { modalConfirm } = useModals();
     const [selected, setSelected] = useState<IChecadorEmployee[]>(checador.employees ?? []);
-    const [results, setResults] = useState<IChecadorEmployee[]>([]);
-    const [searched, setSearched] = useState(false);
+    const [results, setResults] = useState<IChecadorEmployee[]>(initialResults);
+    // Texto de la lista que se está mostrando; evita repetir la consulta al montar el buscador
+    const lastSearch = useRef("");
     const [feedback, setFeedback] = useState<FeedbackState>(null);
     const [feedbackMsg, setFeedbackMsg] = useState("");
 
     const selectedIds = useMemo(() => new Set(selected.map((e) => e.id)), [selected]);
     const checadorName = `${checador.name ?? ""} ${checador.lastName ?? ""}`.trim();
 
-    // Solo empleados activos (status 1) del listado de empleados que ya existe
     const handleSearch = useCallback(async (value: string) => {
+        if (value === lastSearch.current) return;
         setFeedback("loading");
         setFeedbackMsg("Buscando empleados...");
         try {
-            const res = await fetchEmployees({ page: 1, limit: 20, status: "1", search: value });
-            setResults(
-                (res.data ?? [])
-                    .filter((e) => !!e.id)
-                    .map((e) => ({ id: Number(e.id), idCheck: e.idCheck ?? null, name: e.name, lastName: e.lastName }))
-            );
-            setSearched(true);
+            setResults(await fetchActiveEmployees(value));
+            lastSearch.current = value;
             setFeedback(null);
-        } catch {
-            setFeedbackMsg("No se pudo consultar los empleados");
+        } catch (error) {
+            setFeedbackMsg((error as Error).message || "No se pudo consultar los empleados");
             setFeedback("error");
         }
     }, []);
@@ -145,7 +153,7 @@ export default function ChecadorEmployeesModal({
                         </InputGroup>
 
                         <div className="border rounded-3 overflow-auto" style={{ maxHeight: 280 }}>
-                            <ConditionalRender cond={searched && results.length === 0}>
+                            <ConditionalRender cond={results.length === 0}>
                                 <div className="text-center text-muted py-4 small">
                                     <i className="bi bi-person-x d-block mb-1" style={{ fontSize: "1.5rem" }} />
                                     No se encontraron empleados activos

@@ -59,6 +59,8 @@ export async function fetchEmployees(
     page: number;
     limit: number;
     pages: number;
+    // Solo viene si la consulta falló; sirve para no confundirlo con una lista vacía
+    error?: string;
   }> {
   try {
     const { apiToken, API_URL } = await storeAction();
@@ -109,6 +111,7 @@ export async function fetchEmployees(
       page: 1,
       limit: 20,
       pages: 1,
+      error: (axios.isAxiosError(error) && error.response?.data?.message) || "No se pudo consultar los empleados",
     };
   }
 }
