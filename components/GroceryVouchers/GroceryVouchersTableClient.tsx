@@ -27,6 +27,7 @@ function alignClass(align?: TableTemplateColumn<IGroceryVouchers>["align"]) {
 export default function GroceryVouchersTableClient({
     periods,
     periodoActual,
+    yearSelected,
     groceryVouchers,
     search,
     page,
@@ -36,6 +37,7 @@ export default function GroceryVouchersTableClient({
 }: {
     periods: ICurrentPeriod[];
     periodoActual: ICurrentPeriod | null;
+    yearSelected: string;
     groceryVouchers: IGroceryVouchers[];
     search?: string;
     page: number;
@@ -64,6 +66,13 @@ export default function GroceryVouchersTableClient({
     const currentPeriod = sp.get("idPeriod") ?? (idPeriodSelected ? String(idPeriodSelected) : "");
     const totalPages = Math.ceil(total / limit);
     const MAX_VISIBLE = 5;
+
+    // Los vales se consultan a partir de 2026
+    const years = useMemo(() => {
+        const firstYear = 2026;
+        const lastYear = Math.max(new Date().getFullYear(), Number(periodoActual?.year) || 0, firstYear);
+        return Array.from({ length: lastYear - firstYear + 1 }, (_, i) => String(lastYear - i));
+    }, [periodoActual]);
 
     const visiblePages = useMemo(() => {
         if (totalPages <= MAX_VISIBLE) {
@@ -164,7 +173,32 @@ export default function GroceryVouchersTableClient({
         [currentPeriod, searchParamsString, limit, router, clearSelectedIds]
     );
 
+    // Al cambiar de año se quita el periodo: los periodos son distintos en cada año
+    const handleSearchYear = useCallback(
+        (value: string) => {
+            if (value === yearSelected) return;
+
+            setFeedback("loading");
+            setFeedbackMsg("Cargando periodos...");
+
+            const params = new URLSearchParams(searchParamsString);
+            params.set("id", "null");
+            params.set("view_type", "list");
+            params.set("page", "1");
+            params.set("limit", String(limit));
+            params.set("year", value);
+            params.delete("idPeriod");
+
+            clearSelectedIds();
+            router.push(`/app/groceryVouchers?${params.toString()}`);
+        },
+        [yearSelected, searchParamsString, limit, router, clearSelectedIds]
+    );
+
     const handleClear = useCallback(() => {
+        // Ya está en el periodo actual: navegar a lo mismo dejaría la pantalla de carga puesta
+        if (!sp.get("year") && !sp.get("idPeriod")) return;
+
         setFeedback("loading");
         setFeedbackMsg("Cargando...");
 
@@ -174,10 +208,11 @@ export default function GroceryVouchersTableClient({
         params.set("page", "1");
         params.set("limit", String(limit));
         params.delete("idPeriod");
+        params.delete("year");
 
         clearSelectedIds();
         router.push(`/app/groceryVouchers?${params.toString()}`);
-    }, [searchParamsString, limit, router, clearSelectedIds]);
+    }, [sp, searchParamsString, limit, router, clearSelectedIds]);
 
     const columns: TableTemplateColumn<IGroceryVouchers>[] = [
         {
@@ -294,7 +329,7 @@ export default function GroceryVouchersTableClient({
 
                                     <Row className="justify-content-left mb-3 g-3">
                                         {/* FILTRO POR EMPLEADO */}
-                                        <Col xs={12} md={6} lg={6}>
+                                        <Col xs={12} md={4}>
                                             <Card className="border rounded-4 h-100">
                                                 <Card.Body className="p-3">
                                                     <div className="d-flex align-items-center gap-2 mb-3">
@@ -319,7 +354,43 @@ export default function GroceryVouchersTableClient({
                                             </Card>
                                         </Col>
 
-                                        <Col xs={12} md={6} lg={6}>
+                                        {/* FILTRO POR AÑO */}
+                                        <Col xs={12} md={4}>
+                                            <Card className="rounded-4 border h-100">
+                                                <Card.Body className="p-3">
+                                                    <div className="d-flex align-items-center gap-2 mb-3">
+                                                        <i className="bi bi-hourglass-split text-primary" />
+                                                        <span className="fw-semibold small">Filtrar por año</span>
+                                                    </div>
+
+                                                    <Dropdown className="w-100">
+                                                        <Dropdown.Toggle
+                                                            id="grocery-year"
+                                                            as={Button}
+                                                            variant="outline-secondary"
+                                                            className="w-100 d-flex align-items-center justify-content-between"
+                                                        >
+                                                            {yearSelected}
+                                                        </Dropdown.Toggle>
+
+                                                        <Dropdown.Menu className="w-100" style={{ maxHeight: "300px", overflowY: "auto" }}>
+                                                            {years.map((y) => (
+                                                                <Dropdown.Item
+                                                                    key={y}
+                                                                    active={y === yearSelected}
+                                                                    onClick={() => handleSearchYear(y)}
+                                                                >
+                                                                    {y}
+                                                                </Dropdown.Item>
+                                                            ))}
+                                                        </Dropdown.Menu>
+                                                    </Dropdown>
+                                                </Card.Body>
+                                            </Card>
+                                        </Col>
+
+                                        {/* FILTRO POR PERIODO */}
+                                        <Col xs={12} md={4}>
                                             <Card className="rounded-4 border h-100">
                                                 <Card.Body className="p-3">
                                                     <div className="d-flex align-items-center gap-2 mb-3">
@@ -348,6 +419,12 @@ export default function GroceryVouchersTableClient({
                                                             </Dropdown.Item>
 
                                                             <Dropdown.Divider />
+
+                                                            <ConditionalRender cond={periods.length === 0}>
+                                                                <Dropdown.ItemText className="small text-muted">
+                                                                    Sin periodos registrados en {yearSelected}
+                                                                </Dropdown.ItemText>
+                                                            </ConditionalRender>
 
                                                             {periods.map((p) => (
                                                                 <Dropdown.Item
@@ -399,9 +476,11 @@ export default function GroceryVouchersTableClient({
                                                                         style={{ fontSize: "2.5rem" }}
                                                                     />
                                                                     <span className="fw-semibold">
-                                                                        {search
-                                                                            ? "No se encontraron registros de vales con los filtros aplicados"
-                                                                            : "No hay registros de vales"}
+                                                                        {!currentPeriod
+                                                                            ? "Selecciona un periodo para ver los vales"
+                                                                            : search
+                                                                                ? "No se encontraron registros de vales con los filtros aplicados"
+                                                                                : "No hay registros de vales"}
                                                                     </span>
                                                                 </td>
                                                             </tr>

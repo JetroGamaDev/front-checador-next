@@ -473,8 +473,9 @@ const TOURS: Tour[] = [
     id: "vales",
     path: "/app/groceryVouchers",
     title: "Vales de despensa",
+    version: 2,
     intro: "Empleados beneficiados con vales de despensa en cada periodo.",
-    filtersText: "Busca por empleado o elige el periodo.",
+    filtersText: "Busca por empleado o elige el año y el periodo. <b>Periodo actual</b> te regresa al de hoy.",
     tableText: "Abre el detalle de un empleado para ver los días pagados y los descuentos por faltas o retardos.",
   }),
   listTour({

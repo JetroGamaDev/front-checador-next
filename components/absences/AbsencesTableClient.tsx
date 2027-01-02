@@ -13,9 +13,6 @@ import DatePicker, { registerLocale } from "react-datepicker";
 import { useModals } from "@/context/ModalContext";
 import ModalBlur from "../ModalBlur";
 import CreatePenaltyComponent from "./CreatePenaltyModal";
-import { generateFault } from "@/app/actions/eventos-actions";
-import useSWR from "swr";
-import { ICheckInFeedback } from "@/lib/definitions";
 import { useSessionSnapshot } from "@/hooks/useSessionStore";
 import SuccessOverlay from "../SuccessOverlay";
 import ErrorOverlay from "../ErrorOverlay";
@@ -24,8 +21,6 @@ import { formatDateMx } from "@/lib/helpers";
 import GenerateModal from "./GenerateModal";
 
 registerLocale("es", es);
-
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
 type FeedbackState = "loading" | "success" | "error" | null;
 
@@ -77,8 +72,6 @@ export default function AbsencesTableClient({
     absence,
     dateInit,
     dateEnd,
-    eventos,
-    yaGenerado
 }: {
     total: number;
     page: number;
@@ -88,8 +81,6 @@ export default function AbsencesTableClient({
     dateEnd?: string;
     type?: string;
     absence?: IAbsence[];
-    eventos?: ICheckInFeedback[];
-    yaGenerado: boolean;
 }) {
     //Aqui los const 
     const router = useRouter();
@@ -132,22 +123,11 @@ export default function AbsencesTableClient({
     const parsedStart = dateInitValue ? moment(dateInitValue, "YYYY-MM-DD").toDate() : null;
     const parsedEnd = dateEndValue ? moment(dateEndValue, "YYYY-MM-DD").toDate() : null;
     const [selectedIds, setSelectedIds] = useState<Array<string | number>>([]);
-    const { modalError, modalConfirm } = useModals();
+    const { modalError } = useModals();
     const [showModalPenalty, setShowModalPenalty] = useState(false);
-    const [, setStatusUpdate] = useState("");
-    const [, setTypeUpdate] = useState("");
     const [feedbackMsg, setFeedbackMsg] = useState("");
     const [feedback, setFeedback] = useState<FeedbackState>(null);
     const [showGenerateModal, setShowGenerateModal] = useState(false);
-    const disabled = yaGenerado || feedback === "loading" || feedback === "success";
-
-    const { mutate } = useSWR<ICheckInFeedback[]>(
-        "/api/eventos",
-        fetcher,
-        {
-            fallbackData: eventos,
-        }
-    );
 
     useEffect(() => {
         setDateInitValue(dateInit ?? "");
@@ -363,38 +343,6 @@ export default function AbsencesTableClient({
         setSelectedIds((prev) => [...prev, rowId]);
     };
 
-    const handleGenerateFaults = () => {
-        modalConfirm("¿Seguro que desea generar las faltas del día?", async () => {
-            try {
-                setFeedback("loading");
-                setFeedbackMsg("Generando registros...");
-
-                const res = await generateFault();
-
-                if (!res.success) {
-                    setFeedbackMsg(res.message || "No se pudieron generar las faltas");
-                    setFeedback("error");
-                    return;
-                }
-
-                setFeedbackMsg(res.message || "Faltas generadas correctamente");
-                setFeedback("success");
-
-                mutate();
-                setStatusUpdate("");
-                setTypeUpdate("");
-                clearSelectedIds();
-                router.refresh();
-            } catch {
-                setFeedbackMsg("Error inesperado, intenta de nuevo");
-                setFeedback("error");
-                setStatusUpdate("");
-                setTypeUpdate("");
-                clearSelectedIds();
-            }
-        });
-    };
-
 
     //Desgloce de la tabla
     const columns: TableTemplateColumn<IAbsence>[] = [
@@ -500,16 +448,6 @@ export default function AbsencesTableClient({
                         <i className="bi bi-plus-lg" />
                         Crear Penalización
                     </Button>
-
-                    {/* <Button
-                        variant="warning"
-                        className="d-inline-flex align-items-center gap-2 fw-semibold px-3 ms-2"
-                        onClick={handleGenerateFaults}
-                        disabled={disabled}
-                    >
-                        <i className="bi bi-person-x" />
-                        Generar faltas
-                    </Button> */}
 
                     <Button
                         variant="black"

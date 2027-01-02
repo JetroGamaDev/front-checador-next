@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import ListAllGroceryVouchers from "./views/ListAllGroceryVouchers";
 
 type SearchParams = {
+    year?: string;
     search?: string;
     page?: string;
     limit?: string;
@@ -16,6 +17,7 @@ async function PageGroceryVouchers({
 
 
 }) {
+    const year = searchParams?.year ?? "";
     const search = searchParams?.search ?? "";
     const page = searchParams?.page ?? "1";
     const limit = searchParams?.limit ?? "20";
@@ -24,6 +26,7 @@ async function PageGroceryVouchers({
     return <>
         <Suspense fallback={<Loading message="Cargando datos..." />}>
             <ListAllGroceryVouchers
+                year={year}
                 search={search}
                 page={page}
                 limit={limit}

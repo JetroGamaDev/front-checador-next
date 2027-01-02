@@ -20,11 +20,14 @@ export default async function ListAllGroceryVouchers({
     const limitParse = Math.min(Math.max(Number(limit || "20") || 20, 1), 100);
 
 
-    const nowYear = String(new Date().getFullYear());
-    const yearSelected = year || nowYear;
-
     const periodoActual = await getCurrentPeriod();
-    const idPeriodSelected = idPeriod || String(periodoActual?.id ?? "");
+
+    // El año del periodo actual puede no coincidir con el año calendario en los cambios de año
+    const currentYear = String(periodoActual?.year || new Date().getFullYear());
+    const yearSelected = /^\d{4}$/.test(year) ? year : currentYear;
+
+    // Solo en el año actual se preselecciona el periodo actual
+    const idPeriodSelected = idPeriod || (yearSelected === currentYear ? String(periodoActual?.id ?? "") : "");
 
     const [goceryVouchers, periodsList] = await Promise.all([
         fetchGroceryVouchers({
@@ -45,6 +48,7 @@ export default async function ListAllGroceryVouchers({
             groceryVouchers={goceryVouchers.data}
             periods={sortedPeriods}
             periodoActual={periodoActual}
+            yearSelected={yearSelected}
             idPeriodSelected={Number(idPeriodSelected)}
             search={search}
             page={pageParse}

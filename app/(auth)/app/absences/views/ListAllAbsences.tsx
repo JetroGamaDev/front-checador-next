@@ -33,25 +33,14 @@ export default async function ListAllAbsences({
     const finalDateInit = dateInit || currentDate;
     const finalDateEnd = dateEnd || currentDate;
 
-    const [absence, faltasHoy] = await Promise.all([
-        fetchAbsencesQueries({
-            page: pageParse,
-            limit: limitParse,
-            search,
-            dateInit: finalDateInit,
-            dateEnd: finalDateEnd,
-            type
-        }),
-        fetchAbsencesQueries({
-            page: 1,
-            limit: 1,
-            dateInit: currentDate,
-            dateEnd: currentDate,
-            type: "falta"
-        })
-    ]);
-
-    const yaGenerado = faltasHoy.total > 0;
+    const absence = await fetchAbsencesQueries({
+        page: pageParse,
+        limit: limitParse,
+        search,
+        dateInit: finalDateInit,
+        dateEnd: finalDateEnd,
+        type
+    });
 
     return (
         <AbsencesTableClient
@@ -62,7 +51,6 @@ export default async function ListAllAbsences({
             dateInit={finalDateInit}
             dateEnd={finalDateEnd}
             type={type}
-            yaGenerado={yaGenerado}
         />
     );
 }

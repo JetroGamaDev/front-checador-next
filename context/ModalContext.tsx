@@ -8,7 +8,7 @@ type ModalType = "error" | "confirm" | "alert" | null;
 
 interface ModalContextType {
   modalError: (msg: string) => void;
-  modalAlert: (msg: string, title: string) => void;
+  modalAlert: (msg: string) => void;
   modalConfirm: (msg: string, onConfirm: () => void) => void;
   hideModal: () => void;
 }
@@ -40,7 +40,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
     setMessage(msg);
   };
 
-  const modalAlert = (msg: string, title: string) => {
+  const modalAlert = (msg: string) => {
     setModalType("alert");
     setMessage(msg);
     // setModalTitle(title);
